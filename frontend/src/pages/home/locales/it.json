@@ -21,8 +21,12 @@
   "eventsTitle": "Eventi e Visite Disponibili",
   "eventsDescription": "Prenotazione online immediata e gratuita per tutti gli eventi e le visite disponibili.",
   "bookSeat": "Prenota Posto",
+  "alreadyBooked": "Sei già prenotato",
+  "eventUnavailable": "Non disponibile",
   "booksSubtitle": "Prestiti immediati - sede centrale",
   "booksTitle": "In Evidenza dal Catalogo",
   "booksDescription": "Titoli più richiesti della settimana, ritirabili al banco prestito in giornata.",
-  "availableForLoan": "Disponibile al prestito"
+  "availableForLoan": "Disponibile al prestito",
+  "unavailableForLoan": "Non disponibile al prestito",
+  "borrowedForLoan": "Prestito in atto"
 }

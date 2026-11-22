@@ -40,6 +40,8 @@ import authLayoutIt from "../layouts/authLayout/locales/it.json";
 import authLayoutEn from "../layouts/authLayout/locales/en.json";
 import formIt from "../components/form/locales/it.json";
 import formEn from "../components/form/locales/en.json";
+import activitiesIt from "../pages/activities/locales/it.json";
+import activitiesEn from "../pages/activities/locales/en.json";
 
 const savedLanguage = localStorage.getItem("language") ?? "it";
 
@@ -66,6 +68,7 @@ i18n.use(initReactI18next).init({
       login: loginIt,
       authLayout: authLayoutIt,
       form: formIt,
+      activities: activitiesIt,
     },
     en: {
       common: commonEn,
@@ -88,6 +91,7 @@ i18n.use(initReactI18next).init({
       login: loginEn,
       authLayout: authLayoutEn,
       form: formEn,
+      activities: activitiesEn,
     },
   },
   lng: savedLanguage,

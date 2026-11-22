@@ -5,10 +5,12 @@ import BottomLinks from "../../components/bottomLinks/BottomLinks";
 import "./adminLayout.css";
 import { MdCalendarMonth, MdLibraryBooks, MdOutlineDashboard, MdPeople } from "react-icons/md";
 import { clearToken, getMe, getToken } from "../../services/api";
+import { useTranslation } from "react-i18next";
 
 type AccessStatus = "checking" | "admin" | "not-admin" | "not-logged";
 
 const AdminLayout = () => {
+  const { t } = useTranslation("sidebar");
   const [status, setStatus] = useState<AccessStatus>("checking");
 
   useEffect(() => {
@@ -44,6 +46,10 @@ const AdminLayout = () => {
         icon_2={<MdCalendarMonth />}
         icon_3={<MdLibraryBooks />}
         icon_4={<MdPeople />}
+        label_1={t("dashboard")}
+        label_2={t("events")}
+        label_3={t("catalog")}
+        label_4={t("community")}
       />
     </>
   );

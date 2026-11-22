@@ -29,6 +29,6 @@ def save_image(file: UploadFile | None) -> str | None:
 
 def delete_image(image_url: str | None) -> None:
     """Rimuove il file associato a un URL restituito da save_image, se esiste."""
-    if not image_url:
+    if not image_url or not image_url.startswith("/uploads/"):
         return
     (UPLOAD_DIR / Path(image_url).name).unlink(missing_ok=True)

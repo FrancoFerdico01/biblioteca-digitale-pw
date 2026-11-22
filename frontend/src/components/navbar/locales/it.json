@@ -1,7 +1,8 @@
 {
   "eventsAndVisits": "Eventi & Visite",
+  "featuredBooks": "Libri in evidenza",
   "bookCatalog": "Catalogo Libri",
-  "myBookings": "Le mie prenotazioni",
+  "myActivities": "Le mie attività",
   "loginTitle": "Accedi al tuo profilo o crea un account!",
   "loginDescription": "Entra nel tuo profilo o registrati per accedere a tutti i contenuti e interagire con gli altri membri della community."
 }

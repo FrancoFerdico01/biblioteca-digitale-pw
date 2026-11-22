@@ -1,4 +1,6 @@
 import type { CardProps } from "../../types/interface";
+import { LoanState } from "../../types/loanState";
+import { EventBookingState } from "../../types/eventBookingState";
 import { FaLocationDot, FaTrashCan, FaUsers } from "react-icons/fa6";
 import { PiBookOpenText } from "react-icons/pi";
 import { PiBookmarksBold } from "react-icons/pi";
@@ -18,8 +20,10 @@ const Card = ({
   location,
   date,
   btnTextCard,
+  btnState = EventBookingState.Available,
   onBtnClick,
   secondBtnTextCard,
+  secondBtnState = LoanState.Available,
   onSecondBtnClick,
   onDelete,
 }: CardProps) => {
@@ -77,21 +81,26 @@ const Card = ({
           )}
         </div>
         {btnTextCard && (
-          <button className="card-booking-button" onClick={onBtnClick}>
+          <button
+            className={`card-booking-button card-booking-button--${btnState}`}
+            onClick={onBtnClick}
+            disabled={btnState !== EventBookingState.Available}
+          >
             <PiBookmarksBold size={14} />
             {btnTextCard}
           </button>
         )}
         {secondBtnTextCard && (
           <div className="card-booking-availability-container">
-            <div className="card-booking-availability">
+            <div className={`card-booking-availability card-booking-availability--${secondBtnState}`}>
               <TbPointFilled size={14} />
               {secondBtnTextCard}
             </div>
             <button
               className="card-booking-availability-button"
-              title={t("availableForLoan")}
+              title={secondBtnTextCard}
               onClick={onSecondBtnClick}
+              disabled={secondBtnState !== LoanState.Available}
             >
               <FaRegBookmark size={14} />
             </button>

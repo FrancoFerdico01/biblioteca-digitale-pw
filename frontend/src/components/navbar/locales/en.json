@@ -1,7 +1,8 @@
 {
   "eventsAndVisits": "Events & Visits",
+  "featuredBooks": "Featured books",
   "bookCatalog": "Book Catalog",
-  "myBookings": "My bookings",
+  "myActivities": "My activities",
   "loginTitle": "Sign in to your profile or create an account!",
   "loginDescription": "Sign in to your profile or register to access all content and interact with other community members."
 }

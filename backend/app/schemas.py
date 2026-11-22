@@ -1,4 +1,5 @@
 from datetime import date, datetime
+import re
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -12,12 +13,31 @@ class UserCreate(BaseModel):
     phone: str = Field(min_length=6, max_length=20)
     password: str = Field(min_length=8, max_length=128)
 
-    @field_validator("first_name", "last_name", "phone")
+    @field_validator("first_name", "last_name")
     @classmethod
     def not_blank(cls, v: str) -> str:
         v = v.strip()
         if not v:
             raise ValueError("Il campo non può essere vuoto")
+        return v
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def trim_phone(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("phone")
+    @classmethod
+    def valid_phone(cls, v: str) -> str:
+        if not re.fullmatch(r"\+?[0-9][0-9 ()-]*", v) or not 6 <= sum(c.isdigit() for c in v) <= 15:
+            raise ValueError("Il numero deve contenere da 6 a 15 cifre, con prefisso + e separatori facoltativi")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def password_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("La password non può contenere solo spazi")
         return v
 
     @field_validator("email")

@@ -1,4 +1,6 @@
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+export const getImageUrl = (imageUrl: string | null) =>
+  imageUrl?.startsWith("/uploads/") ? `${API_URL}${imageUrl}` : imageUrl ?? "";
 const TOKEN_KEY = "access_token";
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
@@ -133,6 +135,8 @@ export interface EventBookingItem {
 
 export const getActiveBookings = () => request<EventBookingItem[]>("/events/bookings");
 
+export const getMyEventBookings = () => request<EventBookingItem[]>("/events/bookings/me");
+
 export interface LoanItem {
   id: number;
   book: { id?: number; title: string; author: string };
@@ -146,5 +150,15 @@ export const createLoan = (bookId: number) =>
   request<LoanItem>("/loans", { method: "POST", body: JSON.stringify({ book_id: bookId }) });
 
 export const getActiveLoans = () => request<LoanItem[]>("/loans");
+
+export interface MyLoanItem {
+  id: number;
+  book: { id: number; title: string; author: string };
+  start_date: string;
+  due_date: string;
+  returned_at: string | null;
+}
+
+export const getMyLoans = () => request<MyLoanItem[]>("/loans/me");
 
 export const logout = clearToken;

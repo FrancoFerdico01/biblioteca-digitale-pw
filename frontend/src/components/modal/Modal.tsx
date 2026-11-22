@@ -54,7 +54,7 @@ const Modal = ({
           <p>{paragraph}</p>
           {details}
         </div>
-        <div className="modal-actions">
+        <div className={`modal-actions${adminLogin ? " modal-actions--admin" : ""}`}>
           {adminLogin ? (
             <div className="modal-inputs">
               <div>

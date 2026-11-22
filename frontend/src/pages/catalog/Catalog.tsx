@@ -1,7 +1,7 @@
 import Card from "../../components/card/Card";
 import Filter from "../../components/filter/Filter";
 import Wrapper from "../../components/wrapper/Wrapper";
-import { ApiError, API_URL, deleteBook, getBooks, type BookItem } from "../../services/api";
+import { ApiError, getImageUrl, deleteBook, getBooks, type BookItem } from "../../services/api";
 import Toast from "../../components/toast/Toast";
 import type { FilterCategory } from "../../types/types";
 import { useCallback, useEffect, useState } from "react";
@@ -86,7 +86,7 @@ const Catalog = () => {
             renderItem={(book) => (
               <Card
                  key={book.id}
-                image={book.image_url ? `${API_URL}${book.image_url}` : ""}
+                image={getImageUrl(book.image_url)}
                 duration={book.genre ?? ""}
                 title={book.title}
                 description={book.author}

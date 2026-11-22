@@ -5,19 +5,24 @@ import Wrapper from "../../components/wrapper/Wrapper";
 import Modal from "../../components/modal/Modal";
 import Toast from "../../components/toast/Toast";
 import type { FilterCategory } from "../../types/types";
+import { LoanState, loanStateLabelKey } from "../../types/loanState";
+import { EventBookingState, eventBookingStateLabelKey } from "../../types/eventBookingState";
 import {
   ApiError,
-  API_URL,
+  getImageUrl,
   bookEvent,
   createLoan,
   getBooks,
   getEvents,
+  getMyEventBookings,
+  getMyLoans,
   getToken,
   type BookItem,
   type EventItem,
 } from "../../services/api";
 import { FaBookOpen, FaCalendarDays, FaClock, FaLocationDot, FaUsers } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import "./home.css";
 
 const matchesTerm = (term: string, ...fields: string[]) =>
@@ -31,11 +36,26 @@ const formatDate = (isoDate: string, locale: string) =>
     year: "numeric",
   });
 
+const getLoanState = (book: BookItem, borrowedBookIds: Set<number>): LoanState => {
+  if (borrowedBookIds.has(book.id)) return LoanState.Borrowed;
+  if (book.available_copies <= 0) return LoanState.Unavailable;
+  return LoanState.Available;
+};
+
+const getEventState = (event: EventItem, bookedEventIds: Set<number>): EventBookingState => {
+  if (bookedEventIds.has(event.id)) return EventBookingState.Booked;
+  if (event.available_seats <= 0) return EventBookingState.Unavailable;
+  return EventBookingState.Available;
+};
+
 const Home = () => {
   const { t, i18n } = useTranslation("home");
+  const location = useLocation();
   const dateLocale = i18n.resolvedLanguage === "en" ? "en-GB" : "it-IT";
   const [events, setEvents] = useState<EventItem[]>([]);
   const [books, setBooks] = useState<BookItem[]>([]);
+  const [borrowedBookIds, setBorrowedBookIds] = useState<Set<number>>(new Set());
+  const [bookedEventIds, setBookedEventIds] = useState<Set<number>>(new Set());
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -46,7 +66,21 @@ const Home = () => {
   const [selectedBook, setSelectedBook] = useState<BookItem | null>(null);
   const [loaning, setLoaning] = useState(false);
   const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
+  const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
+
+  useEffect(() => {
+    if (location.hash !== "#events" && location.hash !== "#featured-books") return;
+    setCategory("all");
+    setSearchTerm("");
+    setScrollTarget(location.hash.slice(1));
+  }, [location.hash, location.key]);
+
+  useEffect(() => {
+    if (!loaded || !scrollTarget) return;
+    document.getElementById(scrollTarget)?.scrollIntoView();
+    setScrollTarget(null);
+  }, [loaded, scrollTarget]);
 
   useEffect(() => {
     Promise.all([getEvents(), getBooks()])
@@ -56,6 +90,26 @@ const Home = () => {
       })
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoaded(true));
+  }, []);
+
+  // Prestiti attivi dell'utente: servono per mostrare "Prestito in atto" sui libri già presi. Gli ospiti non li caricano
+  useEffect(() => {
+    if (getToken() === null) return;
+    getMyLoans()
+      .then((loans) =>
+        setBorrowedBookIds(
+          new Set(loans.filter((loan) => loan.returned_at === null).map((loan) => loan.book.id))
+        )
+      )
+      .catch(() => setBorrowedBookIds(new Set()));
+  }, []);
+
+  // Prenotazioni agli eventi dell'utente: per mostrare "Sei già prenotato". Gli ospiti non le caricano
+  useEffect(() => {
+    if (getToken() === null) return;
+    getMyEventBookings()
+      .then((bookings) => setBookedEventIds(new Set(bookings.map((booking) => booking.event.id))))
+      .catch(() => setBookedEventIds(new Set()));
   }, []);
 
   const term = searchTerm.trim().toLowerCase();
@@ -75,6 +129,7 @@ const Home = () => {
     setBooking(true);
     try {
       await bookEvent(eventToBook.id);
+      setBookedEventIds((prev) => new Set(prev).add(eventToBook.id));
       // Aggiorno il posto disponibile localmente, senza ricaricare tutta la lista
       setEvents((prev) =>
         prev.map((item) =>
@@ -108,6 +163,7 @@ const Home = () => {
     setLoaning(true);
     try {
       const loan = await createLoan(bookToLoan.id);
+      setBorrowedBookIds((prev) => new Set(prev).add(bookToLoan.id));
       setBooks((prev) =>
         prev.map((item) =>
           item.id === bookToLoan.id ? { ...item, available_copies: item.available_copies - 1 } : item
@@ -217,6 +273,7 @@ const Home = () => {
       )}
       <div className="home-container">
         <Filter
+          key={location.key}
           category={category}
           onCategoryChange={setCategory}
           onSearch={setSearchTerm}
@@ -227,8 +284,8 @@ const Home = () => {
             {searchTerm.trim() ? t("noResultsFor", { term: searchTerm.trim() }) : t("noResults")}
           </p>
         )}
-        {visibleEvents.length > 0 && (
-          <section id="events">
+        <section id="events">
+          {visibleEvents.length > 0 && (
             <Wrapper
               subtitle={t("eventsSubtitle")}
               title={t("eventsTitle")}
@@ -237,41 +294,45 @@ const Home = () => {
               renderItem={(event) => (
                 <Card
                   key={event.id}
-                  image={event.image_url ? `${API_URL}${event.image_url}` : ""}
+                  image={getImageUrl(event.image_url)}
                   duration={event.event_time}
                   title={event.title}
                   description={event.description ?? undefined}
                   available_places={event.available_seats}
                   location={event.location}
                   date={event.event_date}
-                  btnTextCard={t("bookSeat")}
+                  btnTextCard={t(eventBookingStateLabelKey[getEventState(event, bookedEventIds)])}
+                  btnState={getEventState(event, bookedEventIds)}
                   onBtnClick={() => handleBooking(event)}
                 />
               )}
             />
-          </section>
-        )}
-        {visibleBooks.length > 0 && (
-          <Wrapper
-            subtitle={t("booksSubtitle")}
-            title={t("booksTitle")}
-            description={t("booksDescription")}
-            items={visibleBooks}
-            renderItem={(book) => (
-              <Card
-                key={book.id}
-                image={book.image_url ? `${API_URL}${book.image_url}` : ""}
-                duration={book.genre ?? ""}
-                title={book.title}
-                description={book.author}
-                available_books={book.available_copies}
-                location={book.pickup_location ?? ""}
-                secondBtnTextCard={t("availableForLoan")}
-                onSecondBtnClick={() => handleLoan(book)}
-              />
-            )}
-          />
-        )}
+          )}
+        </section>
+        <section id="featured-books">
+          {visibleBooks.length > 0 && (
+            <Wrapper
+              subtitle={t("booksSubtitle")}
+              title={t("booksTitle")}
+              description={t("booksDescription")}
+              items={visibleBooks}
+              renderItem={(book) => (
+                <Card
+                  key={book.id}
+                  image={getImageUrl(book.image_url)}
+                  duration={book.genre ?? ""}
+                  title={book.title}
+                  description={book.author}
+                  available_books={book.available_copies}
+                  location={book.pickup_location ?? ""}
+                  secondBtnTextCard={t(loanStateLabelKey[getLoanState(book, borrowedBookIds)])}
+                  secondBtnState={getLoanState(book, borrowedBookIds)}
+                  onSecondBtnClick={() => handleLoan(book)}
+                />
+              )}
+            />
+          )}
+        </section>
       </div>
     </div>
   );

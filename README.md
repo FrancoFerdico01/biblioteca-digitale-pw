@@ -31,6 +31,11 @@ Avvia il server (API su `http://localhost:8000`):
 Il database SQLite (`backend/biblioteca.db`) viene creato automaticamente al primo avvio, insieme alle tabelle.
 Se il database è vuoto, il backend importa in automatico libri ed eventi di esempio da `frontend/src/data/`.
 Per rieseguire l'importazione manualmente, con il backend fermo: `.\.venv\Scripts\python.exe seed_catalog.py`.
+Le copertine dei libri di esempio si trovano in `frontend/public/images/books/` e i relativi
+percorsi nel JSON iniziano con `/images/books/`. All'avvio le immagini vengono associate anche
+ai libri già importati che non hanno una copertina, senza sostituire quelle esistenti.
+Lo stesso vale per le immagini degli eventi in `frontend/public/images/events/`, con percorsi
+nel JSON che iniziano con `/images/events/`.
 
 ### 2. Frontend
 
@@ -47,3 +52,10 @@ con `nvm use 22.21.1` prima di avviare il frontend. Se il terminale continua
 a mostrare una versione diversa, riaprilo e verifica `node --version`.
 
 L'app è disponibile su `http://localhost:5173`. Se il backend gira su un indirizzo diverso da `http://localhost:8000`, imposta la variabile `VITE_API_URL` in `frontend/.env`.
+
+### Registrazione
+
+Sono richiesti nome, cognome, email valida e non già registrata, telefono e password.
+Il telefono deve contenere 6–15 cifre e al massimo 20 caratteri, con `+` iniziale,
+spazi, trattini e parentesi facoltativi. La password deve avere 8–128 caratteri e
+non può essere composta solo da spazi; non sono richieste categorie di caratteri specifiche.

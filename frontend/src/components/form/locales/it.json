@@ -1,5 +1,14 @@
 {
   "email": "Email",
   "password": "Password",
+  "register": "Registrati",
+  "firstName": "Nome",
+  "lastName": "Cognome",
+  "phone": "Numero di telefono",
+  "nameError": "Inserisci un valore da 1 a 50 caratteri.",
+  "emailError": "Inserisci un indirizzo email valido, ad esempio nome@esempio.it.",
+  "phoneError": "Inserisci da 6 a 15 cifre; puoi usare + iniziale, spazi, trattini e parentesi (massimo 20 caratteri).",
+  "passwordError": "La password deve contenere da 8 a 128 caratteri e non solo spazi.",
+  "emailTaken": "Questa email è già registrata.",
   "unexpectedError": "Errore imprevisto"
 }

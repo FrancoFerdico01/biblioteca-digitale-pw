@@ -2,7 +2,7 @@ import { FaBookOpenReader } from "react-icons/fa6";
 import { IoPerson } from "react-icons/io5";
 import { useEffect, useState } from "react";
 import "./navbar.css";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { getMe, getToken, logout } from "../../services/api";
 import Modal from "../modal/Modal";
 import Brand from "../brand/Brand";
@@ -14,7 +14,6 @@ const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [initials, setInitials] = useState<string | null>(null);
   const location = useLocation();
-  const navigate = useNavigate();
   const isLoggedIn = getToken() !== null;
   const { t } = useTranslation("navbar");
 
@@ -41,9 +40,7 @@ const Navbar = () => {
 
   const handleLogout = () => {
     logout();
-    setMenuOpen(false);
-    setInitials(null);
-    navigate("/");
+    window.location.assign("/");
   };
 
   return (
@@ -59,9 +56,9 @@ const Navbar = () => {
         <Brand />
         <div className="navbar-links">
           <Link to="/">{t("common:home")}</Link>
-          <a href="#events">{t("eventsAndVisits")}</a>
-          <Link to="/Catalog">{t("bookCatalog")}</Link>
-          {isLoggedIn && <Link to="/contact">{t("myBookings")}</Link>}
+          <Link to="/#events">{t("eventsAndVisits")}</Link>
+          <Link to="/#featured-books">{t("featuredBooks")}</Link>
+          <Link to="/activities">{t("myActivities")}</Link>
         </div>
         <div className="navbar-actions">
           <LanguageSelector />

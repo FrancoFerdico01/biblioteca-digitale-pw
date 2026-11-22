@@ -1,5 +1,7 @@
 {
   "home": "Home",
   "logout": "Log out",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
   "serverUnreachable": "Unable to reach the server"
 }

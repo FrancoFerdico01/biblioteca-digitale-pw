@@ -1,7 +1,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -10,7 +10,27 @@ from ..models import Event, EventBooking, User
 from ..schemas import EventBookingOut, EventOut
 from ..uploads import delete_image, save_image
 
-router = APIRouter(prefix="/events", tags=["events"])
+
+def purge_expired_events(db: Session = Depends(get_db)) -> None:
+    """Elimina gli eventi con data passata, insieme alle loro prenotazioni e immagini."""
+    expired = db.scalars(select(Event).where(Event.event_date < date.today())).all()
+    if not expired:
+        return
+
+    expired_ids = [event.id for event in expired]
+    images = [event.image_url for event in expired]
+    db.execute(delete(EventBooking).where(EventBooking.event_id.in_(expired_ids)))
+    db.execute(delete(Event).where(Event.id.in_(expired_ids)))
+    db.commit()
+    for image_url in images:
+        delete_image(image_url)
+
+
+router = APIRouter(
+    prefix="/events",
+    tags=["events"],
+    dependencies=[Depends(purge_expired_events)],
+)
 
 
 @router.get("", response_model=list[EventOut])
@@ -32,6 +52,9 @@ def create_event(
     _admin=Depends(get_current_admin),
 ):
     """Crea un evento. I posti disponibili partono uguali al totale."""
+    if event_date < date.today():
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Non puoi creare un evento con una data passata")
+
     event = Event(
         title=title,
         description=description or None,
@@ -77,6 +100,20 @@ def list_active_bookings(
 ):
     """Tutte le prenotazioni agli eventi, dalla più recente."""
     stmt = select(EventBooking).order_by(EventBooking.created_at.desc())
+    return db.scalars(stmt).all()
+
+
+@router.get("/bookings/me", response_model=list[EventBookingOut])
+def my_bookings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Prenotazioni agli eventi dell'utente loggato, dalla più recente."""
+    stmt = (
+        select(EventBooking)
+        .where(EventBooking.user_id == current_user.id)
+        .order_by(EventBooking.created_at.desc())
+    )
     return db.scalars(stmt).all()
 
 

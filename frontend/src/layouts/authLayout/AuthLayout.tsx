@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 const AuthLayout: React.FC = () => {
   const { t } = useTranslation("authLayout");
+  const { t: tNavbar } = useTranslation("navbar");
   return (
     <>
       <Navbar />
@@ -21,9 +22,7 @@ const AuthLayout: React.FC = () => {
             <div className="auth-layout-sidebar-content">
               <Brand />
               <h1 className="auth-layout-sidebar-title">{t("title")}</h1>
-              <p className="auth-layout-sidebar-text">
-                {t("description")}
-              </p>
+              <p className="auth-layout-sidebar-text">{t("description")}</p>
             </div>
           </div>
           <div className="auth-layout-content">
@@ -32,15 +31,19 @@ const AuthLayout: React.FC = () => {
         </div>
       </main>
       <Footer />
-         <BottomLinks 
+      <BottomLinks
         route_1="/"
         route_2="/#events"
-        route_3="/"
-        route_4="/#booking"
+        route_3="/#featured-books"
+        route_4="/activities"
         icon_1={<IoMdHome />}
         icon_2={<MdCalendarMonth />}
         icon_3={<MdLibraryBooks />}
         icon_4={<BsBookmarkCheck />}
+        label_1={tNavbar("common:home")}
+        label_2={tNavbar("eventsAndVisits")}
+        label_3={tNavbar("featuredBooks")}
+        label_4={tNavbar("myActivities")}
       />
     </>
   );

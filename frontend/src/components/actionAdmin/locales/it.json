@@ -2,6 +2,7 @@
   "eventSuccess": "Evento pubblicato con successo!",
   "bookSuccess": "Libro pubblicato con successo!",
   "unexpectedError": "Errore imprevisto",
+  "eventPastDate": "Non puoi creare un evento con una data passata",
   "eventTitle": "Titolo Evento",
   "eventDescription": "Descrizione Evento",
   "eventTime": "Ora Evento",

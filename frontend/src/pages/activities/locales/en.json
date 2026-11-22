@@ -1,0 +1,23 @@
+{
+  "title": "My activities",
+  "description": "Here you can see your event bookings and the books you have on loan.",
+  "guestMessage": "Sign in to your profile or register to see your bookings and books on loan.",
+  "loginButton": "Sign in or register",
+  "loading": "Loading activities...",
+  "loadError": "Unable to load activities: {{error}}",
+  "eventBookingsTitle": "Event bookings",
+  "eventBookingsCaption": "Bookings ({{number}})",
+  "noBookings": "You have not booked any events yet.",
+  "loansTitle": "Books on loan",
+  "loansCaption": "Books on loan ({{number}})",
+  "noLoans": "You have no books on loan at the moment.",
+  "id": "ID",
+  "event": "Event",
+  "eventDate": "Event date",
+  "seats": "Seats",
+  "bookedOn": "Booked on",
+  "book": "Book",
+  "author": "Author",
+  "startDate": "Loan start",
+  "dueDate": "Due date"
+}

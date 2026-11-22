@@ -21,8 +21,12 @@
   "eventsTitle": "Available Events and Visits",
   "eventsDescription": "Immediate and free online booking for all available events and visits.",
   "bookSeat": "Book a Place",
+  "alreadyBooked": "You are already booked",
+  "eventUnavailable": "Not available",
   "booksSubtitle": "Immediate loans - main branch",
   "booksTitle": "Catalog Highlights",
   "booksDescription": "The week's most requested titles, available for same-day pickup at the loans desk.",
-  "availableForLoan": "Available to borrow"
+  "availableForLoan": "Available to borrow",
+  "unavailableForLoan": "Not available to borrow",
+  "borrowedForLoan": "Loan in progress"
 }

@@ -1,4 +1,7 @@
 import type { FilterCategory } from "./types";
+import type { LoanState } from "./loanState";
+import type { EventBookingState } from "./eventBookingState";
+
 interface CardProps {
   image: string;
   duration: string;
@@ -9,8 +12,10 @@ interface CardProps {
   location: string;
   date?: string;
   btnTextCard?: string;
+  btnState?: EventBookingState;
   onBtnClick?: () => void;
   secondBtnTextCard?: string;
+  secondBtnState?: LoanState;
   onSecondBtnClick?: () => void;
   onDelete?: () => void;
 }
@@ -56,6 +61,8 @@ interface InputCustomProps {
   label: string;
   value?: string;
   accept?: string;
+  autoComplete?: string;
+  error?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -92,11 +99,15 @@ interface BottomLinksProps {
   route_1: string;
   route_2: string;
   route_3: string;
-  route_4: string;
+  route_4?: string;
   icon_1: React.ReactNode;
   icon_2: React.ReactNode;
   icon_3: React.ReactNode;
-  icon_4: React.ReactNode;
+  icon_4?: React.ReactNode;
+  label_1: string;
+  label_2: string;
+  label_3: string;
+  label_4?: string;
 }
 
 export type { BottomLinksProps };

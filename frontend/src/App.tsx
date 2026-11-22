@@ -9,6 +9,7 @@ import Login from "./pages/login/Login";
 import Register from "./pages/register/Register";
 import Events from "./pages/events/Events";
 import Community from "./pages/community/Community";
+import Activities from "./pages/activities/Activities";
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
           {/* layout per le pagine pubbliche */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/activities" element={<Activities />} />
           </Route>
 
           {/* layout per le pagine del login o registrazione */}

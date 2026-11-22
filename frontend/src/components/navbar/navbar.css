@@ -128,18 +128,18 @@
 
   .navbar-links {
     display: flex;
-    gap: 25px;
+    gap: 16px;
   }
 }
 
 @media (min-width: 1024px) {
   .navbar-links a {
-    font-size: 18px;
+    font-size: 16px;
     padding: 6px;
   }
 
    .navbar-links {
     display: flex;
-    gap: 50px;
+    gap: 24px;
   }
 }

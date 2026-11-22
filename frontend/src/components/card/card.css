@@ -38,8 +38,9 @@
   padding: 5px 9px;
   border-radius: 4px;
   color: rgb(14, 100, 212);
-  background-color: hwb(210 13% 0% / 0.11);
-  font-size: 12px;
+  background-color: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -58,6 +59,20 @@
 
 .card-booking-button:hover {
   background-color: rgb(10, 80, 170);
+}
+
+.card-booking-button:disabled {
+  cursor: not-allowed;
+}
+
+.card-booking-button--booked,
+.card-booking-button--booked:hover {
+  background-color: #15803d;
+}
+
+.card-booking-button--unavailable,
+.card-booking-button--unavailable:hover {
+  background-color: #dc2626;
 }
 
 .card-content {
@@ -152,6 +167,34 @@
 .card-booking-availability-button:hover {
   background-color:rgb(14, 100, 212);
   color: #fff;
+}
+
+.card-booking-availability-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.card-booking-availability-button:disabled:hover {
+  background: none;
+  color: inherit;
+}
+
+.card-booking-availability--unavailable {
+  color: #dc2626;
+  background-color: #fee2e2;
+}
+
+.card-booking-availability--unavailable svg {
+  color: #dc2626;
+}
+
+.card-booking-availability--borrowed {
+  color: #15803d;
+  background-color: #dcfce7;
+}
+
+.card-booking-availability--borrowed svg {
+  color: #15803d;
 }
 
 .card-delete-button {

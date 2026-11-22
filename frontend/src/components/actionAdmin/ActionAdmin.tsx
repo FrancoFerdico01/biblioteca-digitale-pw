@@ -30,6 +30,14 @@ const BOOK_FIELDS: [string, string][] = [
   ["immagine_libro", "image"],
 ];
 
+// Data di oggi in formato YYYY-MM-DD, nel fuso orario locale (quello del campo date)
+const todayISO = () => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+};
+
 const ActionAdmin = ({
   kind,
   title,
@@ -46,7 +54,7 @@ const ActionAdmin = ({
   const [toast, setToast] = useState<
     | { id: number; type: "success"; key: "eventSuccess" | "bookSuccess" }
     | { id: number; type: "error"; error: ApiError }
-    | { id: number; type: "error"; key: "unexpectedError" }
+    | { id: number; type: "error"; key: "unexpectedError" | "eventPastDate" }
     | null
   >(null);
   const [sending, setSending] = useState(false);
@@ -58,6 +66,12 @@ const ActionAdmin = ({
     // e.currentTarget non è più disponibile dopo un await: lo salvo subito
     const form = e.currentTarget;
     const source = new FormData(form);
+
+    if (isEvent && String(source.get("evento_data") ?? "") < todayISO()) {
+      setToast({ id: Date.now(), type: "error", key: "eventPastDate" });
+      return;
+    }
+
     const payload = new FormData();
     for (const [from, to] of isEvent ? EVENT_FIELDS : BOOK_FIELDS) {
       const value = source.get(from);

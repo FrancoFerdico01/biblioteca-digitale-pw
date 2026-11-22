@@ -5,46 +5,84 @@ import "./form.css";
 import type { FormProps } from "../../types/interface";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, type FormEvent } from "react";
-import { ApiError, getMe, login, register } from "../../services/api";
+import { ApiError, getMe, login, register, type RegisterData } from "../../services/api";
 import { useTranslation } from "react-i18next";
 import { getErrorMessage } from "../../i18n/errorMessage";
+import { validateRegistration, type RegistrationErrors } from "./registrationValidation";
 
 const Form = ({ headerText, buttonText, linkText }: FormProps) => {
   const { t } = useTranslation("form");
   const location = useLocation();
   const navigate = useNavigate();
   const [error, setError] = useState<ApiError | "unexpected" | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<RegistrationErrors>({});
+  const [sending, setSending] = useState(false);
 
   const isLogin = location.pathname === "/login";
   const isRegister = location.pathname === "/register";
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sending) return;
     setError(null);
-    const data = new FormData(e.currentTarget);
-    const email = String(data.get("email"));
-    const password = String(data.get("password"));
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const email = String(data.get("email") ?? "").trim();
+    const password = String(data.get("password") ?? "");
+    const registration: RegisterData = {
+      first_name: String(data.get("first_name") ?? "").trim(),
+      last_name: String(data.get("last_name") ?? "").trim(),
+      email,
+      phone: String(data.get("phone") ?? "").trim(),
+      password,
+    };
+    if (isRegister) {
+      const emailInput = form.elements.namedItem("email");
+      const errors = validateRegistration(
+        registration,
+        emailInput instanceof HTMLInputElement && emailInput.validity.valid,
+      );
+      setFieldErrors(errors);
+      const firstInvalid = Object.keys(errors)[0];
+      if (firstInvalid) {
+        const field = form.elements.namedItem(firstInvalid);
+        if (field instanceof HTMLElement) field.focus();
+        return;
+      }
+    }
+
+    setSending(true);
     try {
       if (isRegister) {
-        await register({
-          first_name: String(data.get("first_name")),
-          last_name: String(data.get("last_name")),
-          email,
-          phone: String(data.get("phone")),
-          password,
-        });
+        await register(registration);
         // Dopo la registrazione facciamo subito il login per ottenere il token
       }
       await login(email, password);
       const me = await getMe();
       navigate(me.is_admin ? "/dashboard" : "/");
     } catch (err) {
-      setError(err instanceof ApiError ? err : "unexpected");
+      if (isRegister && err instanceof ApiError && err.status === 409 && err.message === "Email già registrata") {
+        setFieldErrors({ email: "emailTaken" });
+        const field = form.elements.namedItem("email");
+        if (field instanceof HTMLElement) field.focus();
+      } else {
+        setError(err instanceof ApiError ? err : "unexpected");
+      }
+    } finally {
+      setSending(false);
     }
   };
 
+  const clearFieldError = (field: keyof RegisterData) => {
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[field];
+      return next;
+    });
+  };
+
   return (
-    <form className="form" onSubmit={isLogin || isRegister ? handleSubmit : undefined}>
+    <form className="form" noValidate={isRegister} onSubmit={isLogin || isRegister ? handleSubmit : undefined}>
       <div className="form-header">
         <Brand />
         <p className="form-header-text">{headerText}</p>
@@ -63,25 +101,42 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
         {isRegister && (
           <>
             <div>
-              <InputCustom type="text" name="first_name" required label="Nome" />
+              <InputCustom
+                type="text" name="first_name" required label={t("firstName")}
+                autoComplete="given-name" error={fieldErrors.first_name && t(fieldErrors.first_name)}
+                onChange={() => clearFieldError("first_name")}
+              />
             </div>
             <div>
-              <InputCustom type="text" name="last_name" required label="Cognome" />
+              <InputCustom
+                type="text" name="last_name" required label={t("lastName")}
+                autoComplete="family-name" error={fieldErrors.last_name && t(fieldErrors.last_name)}
+                onChange={() => clearFieldError("last_name")}
+              />
             </div>
             <div>
-              <InputCustom type="email" required label={t("email")} />
+              <InputCustom
+                type="email" required label={t("email")} autoComplete="email"
+                error={fieldErrors.email && t(fieldErrors.email)} onChange={() => clearFieldError("email")}
+              />
             </div>
             <div>
-              <InputCustom type="tel" name="phone" required label="Numero di telefono" />
+              <InputCustom
+                type="tel" name="phone" required label={t("phone")} autoComplete="tel"
+                error={fieldErrors.phone && t(fieldErrors.phone)} onChange={() => clearFieldError("phone")}
+              />
             </div>
             <div>
-              <InputCustom type="password" required label={t("password")} />
+              <InputCustom
+                type="password" required label={t("password")} autoComplete="new-password"
+                error={fieldErrors.password && t(fieldErrors.password)} onChange={() => clearFieldError("password")}
+              />
             </div>
           </>
         )}
       </div>
       {error && <p style={{ color: "red" }}>{error === "unexpected" ? t("unexpectedError") : getErrorMessage(error)}</p>}
-      <CustomButton type="submit">{buttonText}</CustomButton>
+      <CustomButton type="submit" disabled={sending}>{buttonText}</CustomButton>
       <a className="form-link" href="">
         {linkText}
       </a>

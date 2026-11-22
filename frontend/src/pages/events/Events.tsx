@@ -1,7 +1,7 @@
 import Card from "../../components/card/Card";
 import Filter from "../../components/filter/Filter";
 import Wrapper from "../../components/wrapper/Wrapper";
-import { ApiError, API_URL, deleteEvent, getEvents, type EventItem } from "../../services/api";
+import { ApiError, getImageUrl, deleteEvent, getEvents, type EventItem } from "../../services/api";
 import Toast from "../../components/toast/Toast";
 import type { FilterCategory } from "../../types/types";
 import { useCallback, useEffect, useState } from "react";
@@ -86,7 +86,7 @@ const Events = () => {
             renderItem={(event) => (
               <Card
                 key={event.id}
-                image={event.image_url ? `${API_URL}${event.image_url}` : ""}
+                image={getImageUrl(event.image_url)}
                 duration={event.event_time}
                 title={event.title}
                 description={event.description ?? undefined}

@@ -1,5 +1,14 @@
 {
   "email": "Email",
   "password": "Password",
+  "register": "Sign up",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "phone": "Phone number",
+  "nameError": "Enter between 1 and 50 characters.",
+  "emailError": "Enter a valid email address, for example name@example.com.",
+  "phoneError": "Enter 6 to 15 digits; an initial +, spaces, hyphens and parentheses are allowed (maximum 20 characters).",
+  "passwordError": "The password must contain 8 to 128 characters and cannot consist only of spaces.",
+  "emailTaken": "This email address is already registered.",
   "unexpectedError": "Unexpected error"
 }

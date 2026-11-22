@@ -1,0 +1,23 @@
+{
+  "title": "Le mie attività",
+  "description": "Qui trovi le tue prenotazioni agli eventi e i libri che hai in prestito.",
+  "guestMessage": "Accedi al tuo profilo o registrati per vedere le tue prenotazioni e i libri in prestito.",
+  "loginButton": "Accedi o registrati",
+  "loading": "Caricamento attività...",
+  "loadError": "Impossibile caricare le attività: {{error}}",
+  "eventBookingsTitle": "Prenotazioni eventi",
+  "eventBookingsCaption": "Prenotazioni ({{number}})",
+  "noBookings": "Non hai ancora prenotato nessun evento.",
+  "loansTitle": "Libri in prestito",
+  "loansCaption": "Libri in prestito ({{number}})",
+  "noLoans": "Non hai libri in prestito al momento.",
+  "id": "ID",
+  "event": "Evento",
+  "eventDate": "Data evento",
+  "seats": "Posti",
+  "bookedOn": "Prenotato il",
+  "book": "Libro",
+  "author": "Autore",
+  "startDate": "Inizio prestito",
+  "dueDate": "Scadenza"
+}

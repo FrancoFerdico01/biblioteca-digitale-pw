@@ -2,7 +2,7 @@
 
     {
       "id": 1,
-      "image": "path/to/image1.jpg",
+      "image": "/images/books/la_memoria_dei_portici.jpg",
       "title": "La Memoria dei Portici",
       "author": "Chiara Salviati",
       "genre": "Fantascienza",
@@ -11,7 +11,7 @@
     },
     {
       "id": 2,
-      "image": "path/to/image2.jpg",
+      "image": "/images/books/era_algoritmica.jpg",
       "title": "Archivi nell'Era algoritmica",
       "author": "Luca Bianchi",
       "genre": "Scienze",
@@ -20,7 +20,7 @@
     },
     {
       "id": 3,
-      "image": "path/to/image3.jpg",
+      "image": "/images/books/colori_dimenticati.jpg",
       "title": "Colori dimenticati del Chiostro",
       "author": "Maria Rossi",
       "genre": "Arte",
