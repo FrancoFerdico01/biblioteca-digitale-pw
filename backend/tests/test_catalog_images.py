@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import sessionmaker
 
 from app import catalog_seed, uploads
@@ -63,41 +63,51 @@ class CatalogImagesTest(unittest.TestCase):
             event = db.scalar(select(Event))
             self.assertEqual(event.image_url, EVENTS[0]["image"])
 
-    def test_updates_missing_event_image_without_overwriting_uploaded_image(self):
-        with self.sessions() as db:
-            db.add(Event(
-                title="Evento", event_date=date(2029, 1, 1), event_time="16:00",
-                location="Biblioteca", total_seats=10, available_seats=10,
-            ))
-            db.commit()
-        catalog_seed.seed_catalog()
-        with self.sessions() as db:
-            event = db.scalar(select(Event))
-            self.assertEqual(event.image_url, EVENTS[0]["image"])
-            event.image_url = "/uploads/custom.jpg"
-            db.commit()
-        catalog_seed.seed_catalog()
-        with self.sessions() as db:
-            event = db.scalar(select(Event))
-            self.assertEqual(event.image_url, "/uploads/custom.jpg")
-
-    def test_updates_missing_images_without_overwriting_existing_covers(self):
+    def test_existing_catalog_is_not_overwritten(self):
         with self.sessions() as db:
             db.add_all([
                 Book(title="Libro", author="Autore", image_url=None),
-                Book(title="Altro", author="Autore", image_url="/uploads/custom.jpg"),
+                Event(
+                    title="Evento", event_date=date(2029, 1, 1), event_time="16:00",
+                    location="Biblioteca", total_seats=10, available_seats=10,
+                ),
             ])
             db.commit()
         catalog_seed.seed_catalog()
         with self.sessions() as db:
-            book = db.scalar(select(Book).where(Book.title == "Libro"))
-            self.assertEqual(book.image_url, BOOKS[0]["image"])
-            book.image_url = "/uploads/custom.jpg"
+            book = db.scalar(select(Book))
+            event = db.scalar(select(Event))
+            self.assertIsNone(book.image_url)
+            self.assertIsNone(event.image_url)
+            self.assertEqual(event.event_date, date(2029, 1, 1))
+
+    def test_restarts_do_not_overwrite_or_recreate_catalog(self):
+        catalog_seed.seed_catalog()
+        with self.sessions() as db:
+            event = db.scalar(select(Event))
+            event.event_date = date(2029, 1, 1)
+            event.image_url = None
             db.commit()
         catalog_seed.seed_catalog()
         with self.sessions() as db:
-            book = db.scalar(select(Book).where(Book.title == "Libro"))
-            self.assertEqual(book.image_url, "/uploads/custom.jpg")
+            event = db.scalar(select(Event))
+            self.assertEqual(event.event_date, date(2029, 1, 1))
+            self.assertIsNone(event.image_url)
+            db.execute(delete(Book))
+            db.execute(delete(Event))
+            db.commit()
+        catalog_seed.seed_catalog()
+        with self.sessions() as db:
+            self.assertIsNone(db.scalar(select(Book)))
+            self.assertIsNone(db.scalar(select(Event)))
+
+    def test_missing_json_fails_and_can_be_retried(self):
+        with patch.object(catalog_seed, "load", side_effect=FileNotFoundError("books.json")):
+            with self.assertRaises(FileNotFoundError):
+                catalog_seed.seed_catalog()
+        catalog_seed.seed_catalog()
+        with self.sessions() as db:
+            self.assertIsNotNone(db.scalar(select(Book)))
 
     def test_public_image_does_not_delete_an_uploaded_file_with_same_name(self):
         with tempfile.TemporaryDirectory() as directory:

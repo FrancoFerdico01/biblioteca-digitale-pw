@@ -28,14 +28,51 @@ Avvia il server (API su `http://localhost:8000`):
 .\.venv\Scripts\uvicorn app.main:app --reload
 ```
 
-Il database SQLite (`backend/biblioteca.db`) viene creato automaticamente al primo avvio, insieme alle tabelle.
-Se il database è vuoto, il backend importa in automatico libri ed eventi di esempio da `frontend/src/data/`.
-Per rieseguire l'importazione manualmente, con il backend fermo: `.\.venv\Scripts\python.exe seed_catalog.py`.
-Le copertine dei libri di esempio si trovano in `frontend/public/images/books/` e i relativi
-percorsi nel JSON iniziano con `/images/books/`. All'avvio le immagini vengono associate anche
-ai libri già importati che non hanno una copertina, senza sostituire quelle esistenti.
-Lo stesso vale per le immagini degli eventi in `frontend/public/images/events/`, con percorsi
-nel JSON che iniziano con `/images/events/`.
+In locale viene usato SQLite (`backend/biblioteca.db`), creato automaticamente insieme
+alle tabelle. Al primo avvio di un database senza libri né eventi, il backend importa
+libri ed eventi di esempio da `frontend/src/data/`. L'importazione viene registrata
+nel database e non viene ripetuta, anche se in seguito il catalogo viene svuotato.
+Un database esistente con libri o eventi viene mantenuto senza modifiche.
+Date e immagini non vengono sovrascritte dai JSON agli avvii successivi.
+Il comando `.\.venv\Scripts\python.exe seed_catalog.py` segue le stesse regole.
+Gli utenti del JSON non vengono importati.
+Gli eventi con data passata vengono eliminati automaticamente quando si accede
+alle API degli eventi, anche se erano stati importati dai JSON.
+
+Le immagini di esempio si trovano in `frontend/public/images/books/` e
+`frontend/public/images/events/` e vengono servite dal frontend.
+
+### Database online con Neon
+
+Il database online PostgreSQL e quello SQLite locale sono indipendenti e non si
+sincronizzano. Per configurare il servizio che ospita il backend:
+
+1. Installa le dipendenze da `backend/requirements.txt`.
+2. Imposta `APP_ENV=production` e `DATABASE_URL` con la stringa di connessione
+   Neon, inclusi i parametri SSL forniti da Neon. Configura anche `SECRET_KEY`,
+   `ADMIN_EMAIL` e `ADMIN_PASSWORD` nelle variabili d'ambiente del servizio.
+   Non inserire credenziali nel repository.
+3. Pubblica il backend insieme ai JSON `frontend/src/data/books.json` e
+   `frontend/src/data/events.json`, mantenendo la struttura delle cartelle.
+   Se l'hosting usa `backend/` come directory radice, occorre invece includere
+   l'intero repository per rendere disponibili i JSON.
+4. Avvia FastAPI, ad esempio dalla radice del repository con
+   `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000`
+   (usa la porta richiesta dall'hosting).
+5. Configura `VITE_API_URL` nel frontend online con l'indirizzo del backend e
+   ricompila il frontend. Autorizza anche la sua origine nella configurazione CORS
+   del backend se diversa da quelle già previste.
+
+In produzione l'avvio fallisce se `DATABASE_URL` manca o non indica PostgreSQL.
+Le tabelle mancanti vengono create all'avvio; per modifiche future allo schema
+esistente occorrerà usare migrazioni. I JSON sono necessari alla prima
+inizializzazione di un database vuoto: se mancano, l'avvio segnala l'errore.
+Un'installazione esistente senza indicatore di inizializzazione e senza libri né
+eventi viene considerata vuota e inizializzata.
+
+Le immagini caricate dagli utenti vengono salvate in `backend/uploads/`, non in
+Neon: per mantenerle online serve un volume persistente o uno storage esterno.
+Neon non ospita il backend FastAPI.
 
 ### 2. Frontend
 

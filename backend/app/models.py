@@ -4,6 +4,13 @@ from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, Str
 from sqlalchemy.orm import relationship
 from .database import Base
 
+
+class CatalogSeed(Base):
+    __tablename__ = "catalog_seed"
+
+    name = Column(String(50), primary_key=True)
+
+
 class User(Base):
     __tablename__ = "users"
 

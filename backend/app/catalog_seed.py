@@ -1,4 +1,4 @@
-"""Importa il catalogo JSON e aggiorna i dati di esempio all'avvio."""
+"""Importa una sola volta il catalogo JSON in un database nuovo."""
 
 import json
 from datetime import date, datetime
@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from .database import SessionLocal
-from .models import Book, Event
+from .models import Book, CatalogSeed, Event
 
 DATA_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "src" / "data"
 
@@ -27,45 +27,18 @@ def to_24h(value: str) -> str:
 
 
 def seed_catalog() -> str:
-    books_file, events_file = DATA_DIR / "books.json", DATA_DIR / "events.json"
-    if not (books_file.exists() and events_file.exists()):
-        return "File JSON del catalogo non trovati: nessuna importazione."
-
-    books = load("books.json")
-    events = load("events.json")
-
     with SessionLocal() as db:
+        if db.get(CatalogSeed, "initial_catalog") is not None:
+            return "Catalogo già inizializzato: nessuna importazione."
+
         already = db.scalar(select(func.count(Book.id))) or db.scalar(select(func.count(Event.id)))
         if already:
-            books_by_title_author = {
-                (book.title, book.author): book for book in db.scalars(select(Book)).all()
-            }
-            updated_books = 0
-            for item in books:
-                book = books_by_title_author.get((fix_text(item["title"]), fix_text(item["author"])))
-                if book is not None and not book.image_url and item.get("image"):
-                    book.image_url = item["image"]
-                    updated_books += 1
+            db.add(CatalogSeed(name="initial_catalog"))
+            db.commit()
+            return "Catalogo esistente: nessuna importazione."
 
-            events_by_title = {
-                event.title: event for event in db.scalars(select(Event)).all()
-            }
-            updated = 0
-            updated_event_images = 0
-            for item in events:
-                event = events_by_title.get(fix_text(item["title"]))
-                if event is not None:
-                    event.event_date = date.fromisoformat(item["date"])
-                    updated += 1
-                    if not event.image_url and item.get("image"):
-                        event.image_url = item["image"]
-                        updated_event_images += 1
-            if updated or updated_books or updated_event_images:
-                db.commit()
-            return (
-                f"Aggiornate le date di {updated} eventi e le immagini di "
-                f"{updated_books} libri e {updated_event_images} eventi dal JSON."
-            )
+        books = load("books.json")
+        events = load("events.json")
 
         for item in books:
             copies = int(item["available_books"])
@@ -96,5 +69,6 @@ def seed_catalog() -> str:
                 )
             )
 
+        db.add(CatalogSeed(name="initial_catalog"))
         db.commit()
     return f"Importati {len(books)} libri e {len(events)} eventi."
