@@ -42,38 +42,6 @@ alle API degli eventi, anche se erano stati importati dai JSON.
 Le immagini di esempio si trovano in `frontend/public/images/books/` e
 `frontend/public/images/events/` e vengono servite dal frontend.
 
-### Database online con Neon
-
-Il database online PostgreSQL e quello SQLite locale sono indipendenti e non si
-sincronizzano. Per configurare il servizio che ospita il backend:
-
-1. Installa le dipendenze da `backend/requirements.txt`.
-2. Imposta `APP_ENV=production` e `DATABASE_URL` con la stringa di connessione
-   Neon, inclusi i parametri SSL forniti da Neon. Configura anche `SECRET_KEY`,
-   `ADMIN_EMAIL` e `ADMIN_PASSWORD` nelle variabili d'ambiente del servizio.
-   Non inserire credenziali nel repository.
-3. Pubblica il backend insieme ai JSON `frontend/src/data/books.json` e
-   `frontend/src/data/events.json`, mantenendo la struttura delle cartelle.
-   Se l'hosting usa `backend/` come directory radice, occorre invece includere
-   l'intero repository per rendere disponibili i JSON.
-4. Avvia FastAPI, ad esempio dalla radice del repository con
-   `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000`
-   (usa la porta richiesta dall'hosting).
-5. Configura `VITE_API_URL` nel frontend online con l'indirizzo del backend e
-   ricompila il frontend. Autorizza anche la sua origine nella configurazione CORS
-   del backend se diversa da quelle già previste.
-
-In produzione l'avvio fallisce se `DATABASE_URL` manca o non indica PostgreSQL.
-Le tabelle mancanti vengono create all'avvio; per modifiche future allo schema
-esistente occorrerà usare migrazioni. I JSON sono necessari alla prima
-inizializzazione di un database vuoto: se mancano, l'avvio segnala l'errore.
-Un'installazione esistente senza indicatore di inizializzazione e senza libri né
-eventi viene considerata vuota e inizializzata.
-
-Le immagini caricate dagli utenti vengono salvate in `backend/uploads/`, non in
-Neon: per mantenerle online serve un volume persistente o uno storage esterno.
-Neon non ospita il backend FastAPI.
-
 ### 2. Frontend
 
 Dalla cartella `frontend/`, in un altro terminale:
@@ -96,3 +64,66 @@ Sono richiesti nome, cognome, email valida e non già registrata, telefono e pas
 Il telefono deve contenere 6–15 cifre e al massimo 20 caratteri, con `+` iniziale,
 spazi, trattini e parentesi facoltativi. La password deve avere 8–128 caratteri e
 non può essere composta solo da spazi; non sono richieste categorie di caratteri specifiche.
+
+## Deploy online
+
+- Frontend React su [Vercel](https://biblioteca-digitale-pw.vercel.app/).
+- Backend FastAPI su [Render](https://biblioteca-digitale-pw.onrender.com).
+- Database PostgreSQL su Neon.
+
+Il database PostgreSQL online e il database SQLite locale sono indipendenti: utenti,
+prestiti, prenotazioni e altre modifiche non vengono sincronizzati. Entrambi possono
+essere inizializzati dagli stessi JSON secondo le regole descritte sopra. Nell'area
+admin, la sezione Community mostra gli utenti registrati, escluso l'amministratore.
+
+### Backend su Render
+
+Il servizio usa il repository completo, branch `main`, runtime Python 3 e
+**Root Directory vuota**: il backend deve poter leggere anche i JSON in
+`frontend/src/data/`. Per ricreare la configurazione:
+
+| Impostazione | Valore |
+| --- | --- |
+| Build Command | `pip install -r backend/requirements.txt` |
+| Start Command | `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT` |
+
+Nella sezione **Environment** del servizio imposta:
+
+| Variabile | Valore |
+| --- | --- |
+| `PYTHON_VERSION` | `3.13.5` |
+| `APP_ENV` | `production` |
+| `DATABASE_URL` | Stringa di connessione Neon completa dei parametri SSL |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Credenziali dell'amministratore |
+| `SECRET_KEY` | Chiave casuale stabile per firmare i token |
+
+Le credenziali vanno inserite nelle impostazioni di Render, mai nel repository.
+Con `APP_ENV=production`, l'avvio fallisce se `DATABASE_URL` manca o non indica
+PostgreSQL. Le tabelle mancanti vengono create all'avvio, ma per modificare lo
+schema esistente occorreranno migrazioni. Se i JSON mancano durante la prima
+inizializzazione di un database vuoto, l'avvio segnala un errore.
+Un database esistente senza indicatore di inizializzazione e senza libri né eventi
+viene considerato vuoto e inizializzato.
+
+Per verificare che il backend risponda, apri
+[`/health`](https://biblioteca-digitale-pw.onrender.com/health). La risposta
+`{"status":"ok"}` conferma che il servizio risponde, ma non verifica il database.
+
+### Frontend su Vercel
+
+Nelle **Environment Variables** del progetto Vercel, per l'ambiente Production:
+
+```text
+VITE_API_URL=https://biblioteca-digitale-pw.onrender.com
+```
+
+Il valore è pubblico e non contiene credenziali. Dopo averlo modificato occorre
+eseguire un nuovo deploy del frontend. Se il dominio del frontend cambia, va
+aggiornato anche l'elenco delle origini CORS nel backend.
+
+### Limiti del prototipo
+
+Il servizio gratuito Render si sospende dopo un periodo di inattività: la prima
+richiesta successiva può essere lenta. Le immagini caricate dagli utenti vengono
+salvate sul disco temporaneo di Render, non su Neon, e possono andare perse
+al riavvio o al deploy. Per conservarle serve uno storage persistente.
