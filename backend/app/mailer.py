@@ -1,9 +1,13 @@
+import json
 import logging
 import os
 import smtplib
+import urllib.request
 from email.message import EmailMessage
 
 logger = logging.getLogger(__name__)
+
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
 def verification_link(token: str) -> str:
@@ -19,6 +23,15 @@ def send_verification_email(to: str, first_name: str, link: str) -> None:
         f"Per confermare la registrazione apri questo link (valido 2 ore):\n{link}\n\n"
         "Se non sei stato tu a registrarti, ignora questo messaggio."
     )
+    sender = os.environ.get("SMTP_FROM", "no-reply@bibliotecadigitale.it")
+    subject = "Conferma la tua registrazione alla Biblioteca Digitale"
+
+    api_key = os.environ.get("BREVO_API_KEY", "").strip()
+    if api_key:
+        # Via HTTPS (porta 443): Render blocca le porte SMTP in uscita sul piano gratuito
+        _send_via_brevo_api(api_key, sender, to, subject, body)
+        return
+
     host = os.environ.get("SMTP_HOST", "").strip()
     if not host:
         if os.environ.get("APP_ENV", "development").strip().lower() == "development":
@@ -29,8 +42,8 @@ def send_verification_email(to: str, first_name: str, link: str) -> None:
         return
 
     message = EmailMessage()
-    message["Subject"] = "Conferma la tua registrazione alla Biblioteca Digitale"
-    message["From"] = os.environ.get("SMTP_FROM", "no-reply@bibliotecadigitale.it")
+    message["Subject"] = subject
+    message["From"] = sender
     message["To"] = to
     message.set_content(body)
 
@@ -41,3 +54,24 @@ def send_verification_email(to: str, first_name: str, link: str) -> None:
         if smtp_user:
             smtp.login(smtp_user, os.environ.get("SMTP_PASSWORD", ""))
         smtp.send_message(message)
+
+
+def _send_via_brevo_api(api_key: str, sender: str, to: str, subject: str, body: str) -> None:
+    payload = {
+        "sender": {"email": sender},
+        "to": [{"email": to}],
+        "subject": subject,
+        "textContent": body,
+    }
+    request = urllib.request.Request(
+        BREVO_API_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "api-key": api_key,
+            "content-type": "application/json",
+            "accept": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        response.read()
