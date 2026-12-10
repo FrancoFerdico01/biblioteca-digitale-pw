@@ -25,7 +25,7 @@ Crea il file `backend/.env` copiando `backend/.env.example` e imposta:
 Avvia il server (API su `http://localhost:8000`):
 
 ```powershell
-.\.venv\Scripts\uvicorn.exe app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
 In locale viene usato SQLite (`backend/biblioteca.db`), creato automaticamente insieme

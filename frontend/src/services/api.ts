@@ -67,7 +67,10 @@ export interface RegisterData {
 }
 
 export const register = (data: RegisterData) =>
-  request<User>("/auth/register", { method: "POST", body: JSON.stringify(data) });
+  request<{ message: string }>("/auth/register", { method: "POST", body: JSON.stringify(data) });
+
+export const verifyEmail = (token: string) =>
+  request<{ message: string }>("/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) });
 
 export const login = async (email: string, password: string) => {
   const { access_token } = await request<{ access_token: string }>("/auth/login", {

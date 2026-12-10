@@ -4,11 +4,18 @@ import CustomButton from "../customButton/CustomButton";
 import "./form.css";
 import type { FormProps } from "../../types/interface";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useState, type FormEvent } from "react";
-import { ApiError, getMe, login, register, type RegisterData } from "../../services/api";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  ApiError,
+  getMe,
+  login,
+  register,
+  type RegisterData,
+} from "../../services/api";
 import { useTranslation } from "react-i18next";
 import { getErrorMessage } from "../../i18n/errorMessage";
 import { validateRegistration, type RegistrationErrors } from "./registrationValidation";
+import Toast from "../toast/Toast";
 
 const Form = ({ headerText, buttonText, linkText }: FormProps) => {
   const { t } = useTranslation("form");
@@ -17,13 +24,22 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
   const [error, setError] = useState<ApiError | "unexpected" | null>(null);
   const [fieldErrors, setFieldErrors] = useState<RegistrationErrors>({});
   const [sending, setSending] = useState(false);
+  const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
+  // Dopo la registrazione il pulsante resta disattivato finché non si cambia pagina
+  const [sent, setSent] = useState(false);
+
+  const closeToast = useCallback(() => setToast(null), []);
 
   const isLogin = location.pathname === "/login";
   const isRegister = location.pathname === "/register";
 
+  useEffect(() => {
+    setSent(false);
+  }, [location.pathname]);
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (sending) return;
+    if (sending || sent) return;
     setError(null);
     const form = e.currentTarget;
     const data = new FormData(form);
@@ -55,7 +71,12 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
     try {
       if (isRegister) {
         await register(registration);
-        // Dopo la registrazione facciamo subito il login per ottenere il token
+        // Nessun login e nessun utente creato: l'account nasce solo dopo la conferma dal link ricevuto via email
+        form.reset();
+        setFieldErrors({});
+        setSent(true);
+        setToast({ id: Date.now(), type: "success", text: t("verificationSent", { email }) });
+        return;
       }
       await login(email, password);
       const me = await getMe();
@@ -136,10 +157,13 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
         )}
       </div>
       {error && <p style={{ color: "red" }}>{error === "unexpected" ? t("unexpectedError") : getErrorMessage(error)}</p>}
-      <CustomButton type="submit" disabled={sending}>{buttonText}</CustomButton>
+      <CustomButton type="submit" disabled={sending || sent}>{buttonText}</CustomButton>
       <a className="form-link" href="">
         {linkText}
       </a>
+      {toast && (
+        <Toast key={toast.id} message={toast.text} type={toast.type} duration={6000} onClose={closeToast} />
+      )}
     </form>
   );
 };

@@ -44,6 +44,8 @@ import activitiesIt from "../pages/activities/locales/it.json";
 import activitiesEn from "../pages/activities/locales/en.json";
 import loaderIt from "../components/loader/locales/it.json";
 import loaderEn from "../components/loader/locales/en.json";
+import verifyEmailIt from "../pages/verifyEmail/locales/it.json";
+import verifyEmailEn from "../pages/verifyEmail/locales/en.json";
 
 const savedLanguage = localStorage.getItem("language") ?? "it";
 
@@ -72,6 +74,7 @@ i18n.use(initReactI18next).init({
       form: formIt,
       activities: activitiesIt,
       loader: loaderIt,
+      verifyEmail: verifyEmailIt,
     },
     en: {
       common: commonEn,
@@ -96,6 +99,7 @@ i18n.use(initReactI18next).init({
       form: formEn,
       activities: activitiesEn,
       loader: loaderEn,
+      verifyEmail: verifyEmailEn,
     },
   },
   lng: savedLanguage,

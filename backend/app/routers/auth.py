@@ -1,13 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..dependencies import get_current_user
+from ..mailer import send_verification_email, verification_link
 from ..models import User
-from ..schemas import Token, UserCreate, UserLogin, UserOut
-from ..security import create_access_token, hash_password, verify_password
+from ..schemas import EmailVerificationIn, Token, UserCreate, UserLogin, UserOut
+from ..security import (
+    create_access_token,
+    create_registration_token,
+    decode_registration_token,
+    hash_password,
+    verify_password,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -15,27 +22,22 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _DUMMY_HASH = hash_password("password-finta")
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def register(data: UserCreate, db: Session = Depends(get_db)):
+@router.post("/register", status_code=status.HTTP_202_ACCEPTED)
+def register(data: UserCreate, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     if db.scalar(select(User).where(User.email == data.email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email già registrata")
 
-    user = User(
-        first_name=data.first_name,
-        last_name=data.last_name,
-        email=data.email,
-        phone=data.phone,
-        hashed_password=hash_password(data.password),
-    )
-    db.add(user)
-    try:
-        db.commit()
-    except IntegrityError:
-        # Due richieste simultanee con la stessa email: il vincolo UNIQUE del DB ci protegge
-        db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Email già registrata")
-    db.refresh(user)
-    return user
+    # L'utente non viene salvato ora: i dati viaggiano nel link di conferma e l'account nasce alla conferma
+    pending = {
+        "first_name": data.first_name,
+        "last_name": data.last_name,
+        "email": data.email,
+        "phone": data.phone,
+        "hashed_password": hash_password(data.password),
+    }
+    link = verification_link(create_registration_token(pending))
+    background_tasks.add_task(send_verification_email, data.email, data.first_name, link)
+    return {"message": "Email di conferma inviata"}
 
 
 @router.post("/login", response_model=Token)
@@ -47,7 +49,29 @@ def login(data: UserLogin, db: Session = Depends(get_db)):
     # Stesso messaggio per email inesistente e password errata: non riveliamo quali email sono registrate
     if user is None or not password_ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Credenziali non valide")
+    if not user.is_verified:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Email non ancora confermata: controlla la tua casella di posta")
     return Token(access_token=create_access_token(user.id))
+
+
+@router.post("/verify-email")
+def verify_email(data: EmailVerificationIn, db: Session = Depends(get_db)):
+    pending = decode_registration_token(data.token)
+    if pending is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Link non valido o scaduto")
+
+    # Il link può essere aperto più volte: se l'account esiste già la conferma è già avvenuta
+    if db.scalar(select(User).where(User.email == pending["email"])):
+        return {"message": "Email già confermata"}
+
+    user = User(**pending, is_verified=True)
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return {"message": "Email già confermata"}
+    return {"message": "Email confermata"}
 
 
 @router.get("/me", response_model=UserOut)

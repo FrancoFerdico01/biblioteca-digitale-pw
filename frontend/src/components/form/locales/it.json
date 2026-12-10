@@ -10,5 +10,6 @@
   "phoneError": "Inserisci da 6 a 15 cifre; puoi usare + iniziale, spazi, trattini e parentesi (massimo 20 caratteri).",
   "passwordError": "La password deve contenere da 8 a 128 caratteri e non solo spazi.",
   "emailTaken": "Questa email è già registrata.",
-  "unexpectedError": "Errore imprevisto"
+  "unexpectedError": "Errore imprevisto",
+  "verificationSent": "Abbiamo inviato un'email a {{email}}. Apri il link che trovi nel messaggio per confermare la registrazione."
 }

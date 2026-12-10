@@ -22,6 +22,8 @@ class User(Base):
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
     hashed_password = Column(String, nullable=False)
     is_admin = Column(Boolean, nullable=False, default=False)
+    # Il login è consentito solo dopo la conferma dell'email
+    is_verified = Column(Boolean, nullable=False, default=False)
 
 
 class Book(Base):

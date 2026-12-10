@@ -7,13 +7,16 @@ import Home from "./pages/home/Home";
 import Catalog from "./pages/catalog/Catalog";
 import Login from "./pages/login/Login";
 import Register from "./pages/register/Register";
+import VerifyEmail from "./pages/verifyEmail/VerifyEmail";
 import Events from "./pages/events/Events";
 import Community from "./pages/community/Community";
 import Activities from "./pages/activities/Activities";
+import ScrollToTop from "./components/scrollToTop/ScrollToTop";
 
 function App() {
   return (
     <div>
+      <ScrollToTop />
       <main>
         <Routes>
           {/* layout per le pagine pubbliche */}
@@ -26,6 +29,7 @@ function App() {
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
           </Route>
 
           {/* layot per l'area amministrativa*/}

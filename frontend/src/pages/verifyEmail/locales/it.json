@@ -1,0 +1,9 @@
+{
+  "loading": "Stiamo confermando la tua email...",
+  "successTitle": "Email confermata!",
+  "successText": "La tua registrazione è completata. Ora puoi accedere.",
+  "goToLogin": "Vai al login",
+  "errorTitle": "Link non valido",
+  "errorText": "Il link è non valido o scaduto. Puoi registrarti di nuovo oppure accedere per richiedere una nuova email di conferma.",
+  "backToRegister": "Torna alla registrazione"
+}

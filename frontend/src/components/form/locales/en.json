@@ -10,5 +10,6 @@
   "phoneError": "Enter 6 to 15 digits; an initial +, spaces, hyphens and parentheses are allowed (maximum 20 characters).",
   "passwordError": "The password must contain 8 to 128 characters and cannot consist only of spaces.",
   "emailTaken": "This email address is already registered.",
-  "unexpectedError": "Unexpected error"
+  "unexpectedError": "Unexpected error",
+  "verificationSent": "We have sent an email to {{email}}. Open the link in the message to confirm your registration."
 }

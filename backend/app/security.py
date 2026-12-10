@@ -12,6 +12,9 @@ import jwt
 SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 60
+REGISTRATION_TOKEN_HOURS = 2
+# Il token di conferma porta uno scopo: così non può essere usato come token di accesso e viceversa
+REGISTRATION_PURPOSE = "email_registration"
 
 # Parametri scrypt (N, r, p): costo di CPU/memoria contro attacchi brute-force
 _N, _R, _P = 2**14, 8, 1
@@ -44,10 +47,33 @@ def create_access_token(user_id: int) -> str:
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
+def create_registration_token(data: dict) -> str:
+    """Token del link di conferma: contiene i dati di registrazione, l'utente non esiste ancora."""
+    payload = {
+        "purpose": REGISTRATION_PURPOSE,
+        "data": data,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=REGISTRATION_TOKEN_HOURS),
+    }
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
 def decode_access_token(token: str) -> int | None:
-    """Restituisce l'id utente, oppure None se il token non è valido o è scaduto."""
+    """Restituisce l'id utente, oppure None se il token non è valido, è scaduto o è un token di conferma."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if "purpose" in payload:
+            return None
         return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
+        return None
+
+
+def decode_registration_token(token: str) -> dict | None:
+    """Restituisce i dati di registrazione del link di conferma, oppure None se non è valido o è scaduto."""
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        if payload.get("purpose") != REGISTRATION_PURPOSE:
+            return None
+        return payload["data"]
+    except (jwt.PyJWTError, KeyError, TypeError):
         return None

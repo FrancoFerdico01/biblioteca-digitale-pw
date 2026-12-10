@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 
 # Va caricato prima degli import dei moduli che leggono le variabili (es. SECRET_KEY in security.py)
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -22,6 +22,15 @@ from .uploads import UPLOAD_DIR
 Base.metadata.create_all(bind=engine)
 
 
+def add_missing_user_columns():
+    """create_all non aggiunge colonne alle tabelle già esistenti: le aggiungiamo a mano.
+    Gli account già presenti risultano confermati, così nessuno perde l'accesso."""
+    columns = {column["name"] for column in inspect(engine).get_columns("users")}
+    if "is_verified" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN NOT NULL DEFAULT TRUE"))
+
+
 def ensure_admin():
     """Crea o aggiorna l'unico account admin usando ADMIN_EMAIL e ADMIN_PASSWORD dal .env."""
     email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
@@ -35,9 +44,11 @@ def ensure_admin():
             db.add(admin)
         admin.hashed_password = hash_password(password)
         admin.is_admin = True
+        admin.is_verified = True
         db.commit()
 
 
+add_missing_user_columns()
 ensure_admin()
 seed_catalog()
 

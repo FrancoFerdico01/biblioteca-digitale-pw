@@ -1,0 +1,9 @@
+{
+  "loading": "Confirming your email...",
+  "successTitle": "Email confirmed!",
+  "successText": "Your registration is complete. You can now log in.",
+  "goToLogin": "Go to login",
+  "errorTitle": "Invalid link",
+  "errorText": "The link is invalid or has expired. You can sign up again, or log in to request a new confirmation email.",
+  "backToRegister": "Back to sign up"
+}

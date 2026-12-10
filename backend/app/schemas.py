@@ -61,6 +61,10 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
+class EmailVerificationIn(BaseModel):
+    token: str = Field(max_length=2048)
+
+
 class UserOut(BaseModel):
     """Dati restituiti al client: niente password."""
 
