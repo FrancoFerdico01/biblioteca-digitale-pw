@@ -11,10 +11,12 @@ import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
 import { FaCirclePlus } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
 import { getErrorMessage } from "../../i18n/errorMessage";
+import Loader from "../../components/loader/Loader";
 
 const Catalog = () => {
   const { t } = useTranslation("catalog");
   const [books, setBooks] = useState<BookItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState<FilterCategory>("all");
@@ -22,7 +24,8 @@ const Catalog = () => {
   const loadBooks = useCallback(() => {
     getBooks()
       .then(setBooks)
-      .catch((err: Error) => setError(err));
+      .catch((err: Error) => setError(err))
+      .finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -79,6 +82,7 @@ const Catalog = () => {
           onCategoryChange={setCategory}
           onSearch={setSearchTerm}
         />
+        {!loaded && !error && <Loader />}
         {visibleBooks.length > 0 && (
           <Wrapper
             title={t("availableBooks")}

@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -91,3 +91,21 @@ def return_loan(
     db.commit()
     db.refresh(loan)
     return loan
+
+
+@router.delete("/{loan_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_loan(
+    loan_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Annulla un prestito in corso dell'utente loggato: la copia torna disponibile."""
+    loan = db.get(Loan, loan_id)
+    if loan is None or loan.user_id != current_user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Prestito non trovato")
+    if loan.returned_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Prestito già restituito: non può essere annullato")
+    loan.book.available_copies += 1
+    db.delete(loan)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

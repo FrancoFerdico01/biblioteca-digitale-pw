@@ -117,6 +117,22 @@ def my_bookings(
     return db.scalars(stmt).all()
 
 
+@router.delete("/bookings/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_my_booking(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Annulla una prenotazione dell'utente loggato: il posto torna disponibile."""
+    booking = db.get(EventBooking, booking_id)
+    if booking is None or booking.user_id != current_user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Prenotazione non trovata")
+    booking.event.available_seats += booking.seats
+    db.delete(booking)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/bookings/count")
 def count_bookings(
     db: Session = Depends(get_db),

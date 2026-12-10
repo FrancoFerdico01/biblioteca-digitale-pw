@@ -19,5 +19,12 @@
   "book": "Libro",
   "author": "Autore",
   "startDate": "Inizio prestito",
-  "dueDate": "Scadenza"
+  "dueDate": "Scadenza",
+  "actions": "Annulla",
+  "cancelAction": "Annulla {{title}}",
+  "cancelTitle": "Confermi l'annullamento?",
+  "cancelLoanQuestion": "Vuoi annullare il prestito di «{{title}}»? La copia tornerà disponibile.",
+  "cancelBookingQuestion": "Vuoi annullare la prenotazione per «{{title}}»? Il posto tornerà disponibile.",
+  "confirmCancel": "Conferma annullamento",
+  "cancelSuccess": "Annullamento completato."
 }

@@ -11,10 +11,12 @@ import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
 import { FaCirclePlus } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
 import { getErrorMessage } from "../../i18n/errorMessage";
+import Loader from "../../components/loader/Loader";
 
 const Events = () => {
   const { t } = useTranslation("events");
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState<FilterCategory>("all");
@@ -22,7 +24,8 @@ const Events = () => {
   const loadEvents = useCallback(() => {
     getEvents()
       .then(setEvents)
-      .catch((err: Error) => setError(err));
+      .catch((err: Error) => setError(err))
+      .finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -79,6 +82,7 @@ const Events = () => {
           onCategoryChange={setCategory}
           onSearch={setSearchTerm}
         />
+        {!loaded && !error && <Loader />}
         {visibleEvents.length > 0 && (
           <Wrapper
             title={t("availableEvents")}

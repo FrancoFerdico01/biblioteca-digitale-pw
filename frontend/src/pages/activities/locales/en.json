@@ -19,5 +19,12 @@
   "book": "Book",
   "author": "Author",
   "startDate": "Loan start",
-  "dueDate": "Due date"
+  "dueDate": "Due date",
+  "actions": "Cancel",
+  "cancelAction": "Cancel {{title}}",
+  "cancelTitle": "Confirm cancellation?",
+  "cancelLoanQuestion": "Do you want to cancel the loan of \"{{title}}\"? The copy will become available again.",
+  "cancelBookingQuestion": "Do you want to cancel your booking for \"{{title}}\"? The seat will become available again.",
+  "confirmCancel": "Confirm cancellation",
+  "cancelSuccess": "Cancellation completed."
 }

@@ -3,6 +3,7 @@ import Card from "../../components/card/Card";
 import Filter from "../../components/filter/Filter";
 import Wrapper from "../../components/wrapper/Wrapper";
 import Modal from "../../components/modal/Modal";
+import Loader from "../../components/loader/Loader";
 import Toast from "../../components/toast/Toast";
 import type { FilterCategory } from "../../types/types";
 import { LoanState, loanStateLabelKey } from "../../types/loanState";
@@ -278,6 +279,7 @@ const Home = () => {
           onCategoryChange={setCategory}
           onSearch={setSearchTerm}
         />
+        {!loaded && <Loader />}
         {error && <p className="home-empty">{t("loadError", { error })}</p>}
         {loaded && !error && visibleEvents.length === 0 && visibleBooks.length === 0 && (
           <p className="home-empty">

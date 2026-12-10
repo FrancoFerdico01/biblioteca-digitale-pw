@@ -1,4 +1,5 @@
 import InfoTable from "../../components/infoTable/InfoTable";
+import Loader from "../../components/loader/Loader";
 import { FaUsers } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import { getUsers, type User } from "../../services/api";
@@ -28,7 +29,7 @@ const Community = () => {
         </h1>
       <p className="community-description">{t("description")}</p>
       <div>
-        {loading && <p>{t("loading")}</p>}
+        {loading && <Loader label={t("loading")} />}
         {error && <p>{t("loadError", { error: getErrorMessage(error) })}</p>}
         {!loading && !error && (
           <InfoTable

@@ -7,7 +7,7 @@
   align-items: center;
 }
 
-.activities > * {
+.activities > :not(.toast) {
   width: 100%;
 }
 
@@ -70,4 +70,23 @@
 
 .activities-login-button:hover {
   opacity: 0.9;
+}
+
+.activities-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dce3e8;
+  border-radius: 50%;
+  background: #fff;
+  color: rgb(14, 100, 212);
+  cursor: pointer;
+}
+
+.activities-cancel-button:hover,
+.activities-cancel-button:focus-visible {
+  border-color: rgb(14, 100, 212);
+  background-color: #eef4fd;
 }

@@ -121,17 +121,11 @@ export type { BottomLinksProps };
 
 export type { StatTileProps };
 
-type TableRow = [
-  React.ReactNode,
-  React.ReactNode,
-  React.ReactNode,
-  React.ReactNode,
-  React.ReactNode,
-];
+type TableRow = React.ReactNode[];
 
 interface InfoTableProps {
   caption?: string;
-  headers: [string, string, string, string, string];
+  headers: string[];
   rows: TableRow[];
 }
 

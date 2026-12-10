@@ -161,4 +161,9 @@ export interface MyLoanItem {
 
 export const getMyLoans = () => request<MyLoanItem[]>("/loans/me");
 
+export const cancelLoan = (id: number) => request<void>(`/loans/${id}`, { method: "DELETE" });
+
+export const cancelEventBooking = (id: number) =>
+  request<void>(`/events/bookings/${id}`, { method: "DELETE" });
+
 export const logout = clearToken;
