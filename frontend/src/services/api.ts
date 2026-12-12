@@ -181,4 +181,46 @@ export const cancelLoan = (id: number) => request<void>(`/loans/${id}`, { method
 export const cancelEventBooking = (id: number) =>
   request<void>(`/events/bookings/${id}`, { method: "DELETE" });
 
+export type ReviewKind = "book" | "event" | "site";
+export type ReviewStatus = "pending" | "approved";
+
+export interface ReviewItemOut {
+  id: number;
+  kind: ReviewKind;
+  target_id: number | null;
+  target_title: string | null;
+  author_name: string;
+  rating: number;
+  comment: string;
+  status: ReviewStatus;
+  created_at: string;
+  updated_at: string | null;
+}
+
+export interface ReviewPayload {
+  kind: ReviewKind;
+  target_id: number | null;
+  rating: number;
+  comment: string;
+}
+
+export const getPublicReviews = () => request<ReviewItemOut[]>("/reviews/public");
+
+export const getMyReviews = () => request<ReviewItemOut[]>("/reviews/me");
+
+export const getPendingReviews = () => request<ReviewItemOut[]>("/reviews/pending");
+
+export const getApprovedReviews = () => request<ReviewItemOut[]>("/reviews/approved");
+
+export const createReview = (payload: ReviewPayload) =>
+  request<ReviewItemOut>("/reviews", { method: "POST", body: JSON.stringify(payload) });
+
+export const updateReview = (id: number, payload: { rating: number; comment: string }) =>
+  request<ReviewItemOut>(`/reviews/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+
+export const approveReview = (id: number) =>
+  request<ReviewItemOut>(`/reviews/${id}/approve`, { method: "POST" });
+
+export const rejectReview = (id: number) => request<void>(`/reviews/${id}`, { method: "DELETE" });
+
 export const logout = clearToken;

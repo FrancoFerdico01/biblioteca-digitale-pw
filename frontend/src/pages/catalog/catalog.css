@@ -31,6 +31,61 @@
   max-width: none;
 }
 
+.catalog-loans {
+  margin-top: 40px;
+}
+
+.catalog-loan-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dce3e8;
+  border-radius: 50%;
+  background: #fff;
+  color: #e53935;
+  cursor: pointer;
+}
+
+.catalog-loan-cancel:hover,
+.catalog-loan-cancel:focus-visible {
+  border-color: #e53935;
+  background-color: #fdecea;
+}
+
+.catalog-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.catalog-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.catalog-status--onTime .catalog-status-dot {
+  background-color: #2e7d32;
+}
+
+.catalog-status--dueSoon .catalog-status-dot {
+  background-color: #fb8c00;
+}
+
+.catalog-status--overdue .catalog-status-dot {
+  background-color: #e53935;
+}
+
+.catalog-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
 .catalog-new {
   margin-top: 40px;
 }

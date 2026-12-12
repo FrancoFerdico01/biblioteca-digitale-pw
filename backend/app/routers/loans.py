@@ -99,9 +99,9 @@ def cancel_loan(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Annulla un prestito in corso dell'utente loggato: la copia torna disponibile."""
+    """Annulla un prestito in corso: l'utente può annullare i propri, l'admin quelli di chiunque."""
     loan = db.get(Loan, loan_id)
-    if loan is None or loan.user_id != current_user.id:
+    if loan is None or (loan.user_id != current_user.id and not current_user.is_admin):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Prestito non trovato")
     if loan.returned_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Prestito già restituito: non può essere annullato")

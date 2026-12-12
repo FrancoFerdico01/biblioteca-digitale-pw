@@ -31,6 +31,29 @@
   max-width: none;
 }
 
+.events-bookings {
+  margin-top: 40px;
+}
+
+.events-booking-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dce3e8;
+  border-radius: 50%;
+  background: #fff;
+  color: #e53935;
+  cursor: pointer;
+}
+
+.events-booking-cancel:hover,
+.events-booking-cancel:focus-visible {
+  border-color: #e53935;
+  background-color: #fdecea;
+}
+
 .events-new {
   margin-top: 40px;
 }

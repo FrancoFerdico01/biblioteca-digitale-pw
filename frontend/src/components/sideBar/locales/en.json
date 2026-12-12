@@ -3,6 +3,7 @@
   "events": "Events",
   "catalog": "Book Catalog",
   "community": "Community",
+  "reviews": "Reviews",
   "logout": "Log out",
   "admin": "ADMIN"
 }

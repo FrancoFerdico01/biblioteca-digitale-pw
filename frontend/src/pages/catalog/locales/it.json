@@ -10,5 +10,22 @@
   "addBook": "Aggiungi Libro",
   "addDescription": "Compila il modulo sottostante per aggiungere un nuovo libro al catalogo.",
   "publishTitle": "Pubblica nuovo libro!",
-  "publishDescription": "Compila i campi richiesti per pubblicare un nuovo libro."
+  "publishDescription": "Compila i campi richiesti per pubblicare un nuovo libro.",
+  "loansTitle": "Libri in prestito",
+  "loansDescription": "Libri attualmente in prestito e a chi sono stati affidati.",
+  "noLoans": "Nessun libro in prestito al momento.",
+  "bookColumn": "Libro",
+  "userColumn": "Utente",
+  "loanDate": "Dal",
+  "dueDate": "Scadenza",
+  "status": "Stato",
+  "actions": "Azioni",
+  "status_onTime": "In regola",
+  "status_dueSoon": "In scadenza",
+  "status_overdue": "Scaduto",
+  "cancelLoanAction": "Annulla prestito di {{title}}",
+  "cancelLoanTitle": "Annullare il prestito?",
+  "cancelLoanQuestion": "Annullare il prestito di \"{{title}}\" a {{name}}? La copia tornerà disponibile.",
+  "confirmCancelLoan": "Annulla prestito",
+  "loanCancelSuccess": "Prestito annullato con successo!"
 }

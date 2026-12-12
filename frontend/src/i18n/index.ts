@@ -18,6 +18,8 @@ import cardIt from "../components/card/locales/it.json";
 import cardEn from "../components/card/locales/en.json";
 import modalIt from "../components/modal/locales/it.json";
 import modalEn from "../components/modal/locales/en.json";
+import reviewsIt from "../components/reviews/locales/it.json";
+import reviewsEn from "../components/reviews/locales/en.json";
 import wrapperIt from "../components/wrapper/locales/it.json";
 import wrapperEn from "../components/wrapper/locales/en.json";
 import toastIt from "../components/toast/locales/it.json";
@@ -42,6 +44,8 @@ import formIt from "../components/form/locales/it.json";
 import formEn from "../components/form/locales/en.json";
 import activitiesIt from "../pages/activities/locales/it.json";
 import activitiesEn from "../pages/activities/locales/en.json";
+import adminReviewsIt from "../pages/adminReviews/locales/it.json";
+import adminReviewsEn from "../pages/adminReviews/locales/en.json";
 import loaderIt from "../components/loader/locales/it.json";
 import loaderEn from "../components/loader/locales/en.json";
 import verifyEmailIt from "../pages/verifyEmail/locales/it.json";
@@ -64,6 +68,7 @@ i18n.use(initReactI18next).init({
       card: cardIt,
       modal: modalIt,
       wrapper: wrapperIt,
+      reviews: reviewsIt,
       toast: toastIt,
       sidebar: sidebarIt,
       actionAdmin: actionAdminIt,
@@ -75,6 +80,7 @@ i18n.use(initReactI18next).init({
       authLayout: authLayoutIt,
       form: formIt,
       activities: activitiesIt,
+      adminReviews: adminReviewsIt,
       loader: loaderIt,
       verifyEmail: verifyEmailIt,
       passwordReset: passwordResetIt,
@@ -90,6 +96,7 @@ i18n.use(initReactI18next).init({
       card: cardEn,
       modal: modalEn,
       wrapper: wrapperEn,
+      reviews: reviewsEn,
       toast: toastEn,
       sidebar: sidebarEn,
       actionAdmin: actionAdminEn,
@@ -101,6 +108,7 @@ i18n.use(initReactI18next).init({
       authLayout: authLayoutEn,
       form: formEn,
       activities: activitiesEn,
+      adminReviews: adminReviewsEn,
       loader: loaderEn,
       verifyEmail: verifyEmailEn,
       passwordReset: passwordResetEn,

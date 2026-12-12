@@ -1,0 +1,8 @@
+{
+  "subtitle": "What people say",
+  "title": "Reviews and feedback",
+  "description": "What visitors of the library think.",
+  "empty": "There are no reviews yet.",
+  "ratingLabel": "Rating: {{count}} out of 5 stars",
+  "siteFeedback": "Site feedback"
+}

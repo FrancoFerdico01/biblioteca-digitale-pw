@@ -5,23 +5,44 @@ import { useTranslation } from "react-i18next";
 import InfoTable from "../../components/infoTable/InfoTable";
 import Loader from "../../components/loader/Loader";
 import Modal from "../../components/modal/Modal";
+import ReviewModal from "../../components/reviewModal/ReviewModal";
 import Toast from "../../components/toast/Toast";
+import CustomButton from "../../components/customButton/CustomButton";
 import { getErrorMessage } from "../../i18n/errorMessage";
 import {
   cancelEventBooking,
   cancelLoan,
+  createReview,
   getMyEventBookings,
   getMyLoans,
+  getMyReviews,
   getToken,
+  updateReview,
   type EventBookingItem,
   type MyLoanItem,
+  type ReviewItemOut,
+  type ReviewKind,
 } from "../../services/api";
 import "./activities.css";
 
 const formatDate = (value: string, locale: string) =>
   new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString(locale);
 
+// Le date degli eventi sono YYYY-MM-DD: il confronto lessicografico funziona
+const todayIso = () => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
+
 type CancelTarget = { kind: "loan" | "booking"; id: number; title: string };
+type ReviewTarget = {
+  kind: ReviewKind;
+  targetId: number | null;
+  subject: string;
+  existing: ReviewItemOut | undefined;
+};
+type ToastState = { id: number; type: "success" | "error"; text: string };
 
 const Activities = () => {
   const { t, i18n } = useTranslation("activities");
@@ -29,23 +50,54 @@ const Activities = () => {
   const isLoggedIn = getToken() !== null;
   const [bookings, setBookings] = useState<EventBookingItem[]>([]);
   const [loans, setLoans] = useState<MyLoanItem[]>([]);
+  const [reviews, setReviews] = useState<ReviewItemOut[]>([]);
   const [loading, setLoading] = useState(isLoggedIn);
   const [error, setError] = useState<Error | null>(null);
   const [cancelTarget, setCancelTarget] = useState<CancelTarget | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+  const [savingReview, setSavingReview] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
     if (!isLoggedIn) return;
-    Promise.all([getMyEventBookings(), getMyLoans()])
-      .then(([bookingsData, loansData]) => {
+    Promise.all([getMyEventBookings(), getMyLoans(), getMyReviews()])
+      .then(([bookingsData, loansData, reviewsData]) => {
         setBookings(bookingsData);
         setLoans(loansData.filter((loan) => loan.returned_at === null));
+        setReviews(reviewsData);
       })
       .catch((err: Error) => setError(err))
       .finally(() => setLoading(false));
   }, [isLoggedIn]);
+
+  const findReview = (kind: ReviewKind, targetId: number | null) =>
+    reviews.find((review) => review.kind === kind && review.target_id === targetId);
+
+  const reviewStatusLabel = (review: ReviewItemOut | undefined) => {
+    if (!review) return t("reviewNone");
+    return t(review.status === "approved" ? "reviewPublished" : "reviewPending");
+  };
+
+  const openReview = (target: ReviewTarget) => setReviewTarget(target);
+
+  const saveReview = async (rating: number, comment: string) => {
+    if (!reviewTarget) return;
+    setSavingReview(true);
+    try {
+      const saved = reviewTarget.existing
+        ? await updateReview(reviewTarget.existing.id, { rating, comment })
+        : await createReview({ kind: reviewTarget.kind, target_id: reviewTarget.targetId, rating, comment });
+      setReviews((current) => [saved, ...current.filter((review) => review.id !== saved.id)]);
+      setToast({ id: Date.now(), type: "success", text: t("reviewSaved") });
+      setReviewTarget(null);
+    } catch (err) {
+      setToast({ id: Date.now(), type: "error", text: getErrorMessage(err as Error) });
+    } finally {
+      setSavingReview(false);
+    }
+  };
 
   const confirmCancel = async () => {
     if (!cancelTarget) return;
@@ -74,7 +126,11 @@ const Activities = () => {
       className="activities-cancel-button"
       aria-label={t("cancelAction", { title })}
       title={t("cancelAction", { title })}
-      onClick={() => setCancelTarget({ kind, id, title })}
+      onClick={(event) => {
+        // Evita che il click si propaghi alla riga, che apre la recensione
+        event.stopPropagation();
+        setCancelTarget({ kind, id, title });
+      }}
     >
       <FaXmark aria-hidden="true" />
     </button>
@@ -116,18 +172,38 @@ const Activities = () => {
             {bookings.length === 0 ? (
               <p>{t("noBookings")}</p>
             ) : (
-              <InfoTable
-                caption={t("eventBookingsCaption", { number: bookings.length })}
-                headers={[t("id"), t("event"), t("eventDate"), t("seats"), t("bookedOn"), t("actions")]}
-                rows={bookings.map((booking, index) => [
-                  index + 1,
-                  booking.event.title,
-                  formatDate(booking.event.event_date, dateLocale),
-                  booking.seats,
-                  formatDate(booking.created_at, dateLocale),
-                  cancelButton("booking", booking.id, booking.event.title),
-                ])}
-              />
+              <>
+                <p className="activities-hint">{t("bookingsReviewHint")}</p>
+                <InfoTable
+                  caption={t("eventBookingsCaption", { number: bookings.length })}
+                  headers={[t("id"), t("event"), t("eventDate"), t("seats"), t("bookedOn"), t("review"), t("actions")]}
+                  rows={bookings.map((booking, index) => {
+                    const isPast = booking.event.event_date < todayIso();
+                    return [
+                      index + 1,
+                      booking.event.title,
+                      formatDate(booking.event.event_date, dateLocale),
+                      booking.seats,
+                      formatDate(booking.created_at, dateLocale),
+                      isPast ? reviewStatusLabel(findReview("event", booking.event.id)) : t("reviewAfterEvent"),
+                      cancelButton("booking", booking.id, booking.event.title),
+                    ];
+                  })}
+                  onRowClick={(index) => {
+                    const booking = bookings[index];
+                    if (booking.event.event_date >= todayIso()) {
+                      setToast({ id: Date.now(), type: "error", text: t("reviewEventLater") });
+                      return;
+                    }
+                    openReview({
+                      kind: "event",
+                      targetId: booking.event.id,
+                      subject: booking.event.title,
+                      existing: findReview("event", booking.event.id),
+                    });
+                  }}
+                />
+              </>
             )}
           </section>
 
@@ -139,19 +215,52 @@ const Activities = () => {
             {loans.length === 0 ? (
               <p>{t("noLoans")}</p>
             ) : (
-              <InfoTable
-                caption={t("loansCaption", { number: loans.length })}
-                headers={[t("id"), t("book"), t("author"), t("startDate"), t("dueDate"), t("actions")]}
-                rows={loans.map((loan, index) => [
-                  index + 1,
-                  loan.book.title,
-                  loan.book.author,
-                  formatDate(loan.start_date, dateLocale),
-                  formatDate(loan.due_date, dateLocale),
-                  cancelButton("loan", loan.id, loan.book.title),
-                ])}
-              />
+              <>
+                <p className="activities-hint">{t("loansReviewHint")}</p>
+                <InfoTable
+                  caption={t("loansCaption", { number: loans.length })}
+                  headers={[t("id"), t("book"), t("author"), t("startDate"), t("dueDate"), t("review"), t("actions")]}
+                  rows={loans.map((loan, index) => [
+                    index + 1,
+                    loan.book.title,
+                    loan.book.author,
+                    formatDate(loan.start_date, dateLocale),
+                    formatDate(loan.due_date, dateLocale),
+                    reviewStatusLabel(findReview("book", loan.book.id)),
+                    cancelButton("loan", loan.id, loan.book.title),
+                  ])}
+                  onRowClick={(index) => {
+                    const loan = loans[index];
+                    openReview({
+                      kind: "book",
+                      targetId: loan.book.id,
+                      subject: loan.book.title,
+                      existing: findReview("book", loan.book.id),
+                    });
+                  }}
+                />
+              </>
             )}
+          </section>
+
+          <section className="activities-section activities-site-feedback">
+            <p>{t("siteFeedbackText")}</p>
+            <div className="activities-site-feedback-actions">
+              <span className="activities-review-status">{reviewStatusLabel(findReview("site", null))}</span>
+              <CustomButton
+                type="button"
+                onClick={() =>
+                  openReview({
+                    kind: "site",
+                    targetId: null,
+                    subject: t("siteFeedbackSubject"),
+                    existing: findReview("site", null),
+                  })
+                }
+              >
+                {findReview("site", null) ? t("siteFeedbackEdit") : t("siteFeedbackWrite")}
+              </CustomButton>
+            </div>
           </section>
         </>
       )}
@@ -163,6 +272,17 @@ const Activities = () => {
           onConfirm={confirmCancel}
           confirmLabel={t("confirmCancel")}
           confirmDisabled={cancelling}
+        />
+      )}
+      {reviewTarget && (
+        <ReviewModal
+          title={t("reviewModalTitle")}
+          subject={reviewTarget.subject}
+          initialRating={reviewTarget.existing?.rating}
+          initialComment={reviewTarget.existing?.comment}
+          submitting={savingReview}
+          onClose={() => setReviewTarget(null)}
+          onSubmit={saveReview}
         />
       )}
       {toast && (

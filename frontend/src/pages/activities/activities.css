@@ -90,3 +90,28 @@
   border-color: rgb(14, 100, 212);
   background-color: #eef4fd;
 }
+
+.activities-hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: #5b6b78;
+}
+
+.activities-site-feedback {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.activities-site-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.activities-review-status {
+  font-size: 0.9rem;
+  color: #5b6b78;
+}

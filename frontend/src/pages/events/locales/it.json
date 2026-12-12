@@ -9,5 +9,19 @@
   "addEvent": "Aggiungi Evento",
   "addDescription": "Compila il modulo sottostante per aggiungere un nuovo evento alla lista.",
   "publishTitle": "Pubblica nuovo evento!",
-  "publishDescription": "Compila i campi richiesti per pubblicare un nuovo evento."
+  "publishDescription": "Compila i campi richiesti per pubblicare un nuovo evento.",
+  "bookingsTitle": "Prenotazioni agli eventi",
+  "bookingsDescription": "Prenotazioni attive e a chi sono state fatte.",
+  "noBookings": "Nessuna prenotazione al momento.",
+  "eventColumn": "Evento",
+  "userColumn": "Utente",
+  "eventDate": "Data evento",
+  "seats": "Posti",
+  "bookedOn": "Prenotato il",
+  "actions": "Azioni",
+  "cancelBookingAction": "Annulla prenotazione per {{title}}",
+  "cancelBookingTitle": "Annullare la prenotazione?",
+  "cancelBookingQuestion": "Annullare la prenotazione di {{name}} per \"{{title}}\"? I posti torneranno disponibili.",
+  "confirmCancelBooking": "Annulla prenotazione",
+  "bookingCancelSuccess": "Prenotazione annullata con successo!"
 }

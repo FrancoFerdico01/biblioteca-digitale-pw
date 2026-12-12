@@ -3,6 +3,7 @@ import Card from "../../components/card/Card";
 import Filter from "../../components/filter/Filter";
 import Wrapper from "../../components/wrapper/Wrapper";
 import Modal from "../../components/modal/Modal";
+import Reviews from "../../components/reviews/Reviews";
 import Loader from "../../components/loader/Loader";
 import Toast from "../../components/toast/Toast";
 import type { FilterCategory } from "../../types/types";
@@ -17,10 +18,12 @@ import {
   getEvents,
   getMyEventBookings,
   getMyLoans,
+  getPublicReviews,
   getToken,
   type BookItem,
   type EventItem,
 } from "../../services/api";
+import type { ReviewItem } from "../../types/interface";
 import { FaBookOpen, FaCalendarDays, FaClock, FaLocationDot, FaUsers } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
@@ -68,6 +71,7 @@ const Home = () => {
   const [loaning, setLoaning] = useState(false);
   const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+  const [siteReviews, setSiteReviews] = useState<ReviewItem[]>([]);
   const closeToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
@@ -91,6 +95,24 @@ const Home = () => {
       })
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoaded(true));
+  }, []);
+
+  // Recensioni approvate (libri, eventi, sito): se il caricamento fallisce la sezione resta vuota
+  useEffect(() => {
+    getPublicReviews()
+      .then((reviews) =>
+        setSiteReviews(
+          reviews.map((review) => ({
+            id: review.id,
+            author: review.author_name,
+            subject: review.target_title,
+            rating: review.rating,
+            comment: review.comment,
+            created_at: review.created_at,
+          }))
+        )
+      )
+      .catch(() => setSiteReviews([]));
   }, []);
 
   // Prestiti attivi dell'utente: servono per mostrare "Prestito in atto" sui libri già presi. Gli ospiti non li caricano
@@ -335,6 +357,8 @@ const Home = () => {
             />
           )}
         </section>
+        {/* Le recensioni arriveranno dal backend in un passo successivo */}
+        <Reviews reviews={siteReviews} />
       </div>
     </div>
   );

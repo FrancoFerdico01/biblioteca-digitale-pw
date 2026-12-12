@@ -9,5 +9,19 @@
   "addEvent": "Add Event",
   "addDescription": "Fill in the form below to add a new event to the list.",
   "publishTitle": "Publish a new event!",
-  "publishDescription": "Fill in the required fields to publish a new event."
+  "publishDescription": "Fill in the required fields to publish a new event.",
+  "bookingsTitle": "Event bookings",
+  "bookingsDescription": "Active bookings and who made them.",
+  "noBookings": "No bookings right now.",
+  "eventColumn": "Event",
+  "userColumn": "User",
+  "eventDate": "Event date",
+  "seats": "Seats",
+  "bookedOn": "Booked on",
+  "actions": "Actions",
+  "cancelBookingAction": "Cancel booking for {{title}}",
+  "cancelBookingTitle": "Cancel the booking?",
+  "cancelBookingQuestion": "Cancel the booking of {{name}} for \"{{title}}\"? The seats will become available again.",
+  "confirmCancelBooking": "Cancel booking",
+  "bookingCancelSuccess": "Booking cancelled successfully!"
 }

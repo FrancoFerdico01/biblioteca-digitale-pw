@@ -12,6 +12,7 @@ import ForgotPassword from "./pages/passwordReset/ForgotPassword";
 import ResetPassword from "./pages/passwordReset/ResetPassword";
 import Events from "./pages/events/Events";
 import Community from "./pages/community/Community";
+import AdminReviews from "./pages/adminReviews/AdminReviews";
 import Activities from "./pages/activities/Activities";
 import ScrollToTop from "./components/scrollToTop/ScrollToTop";
 
@@ -42,6 +43,7 @@ function App() {
             <Route path="/dashboard/events" element={<Events />} />
             <Route path="/dashboard/catalog" element={<Catalog />} />
             <Route path="/dashboard/community" element={<Community />} />
+            <Route path="/dashboard/reviews" element={<AdminReviews />} />
           </Route>
         </Routes>
       </main>

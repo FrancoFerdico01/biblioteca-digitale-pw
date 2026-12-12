@@ -10,5 +10,22 @@
   "addBook": "Add Book",
   "addDescription": "Fill in the form below to add a new book to the catalog.",
   "publishTitle": "Publish a new book!",
-  "publishDescription": "Fill in the required fields to publish a new book."
+  "publishDescription": "Fill in the required fields to publish a new book.",
+  "loansTitle": "Books on loan",
+  "loansDescription": "Books currently on loan and who they were lent to.",
+  "noLoans": "No books are on loan right now.",
+  "bookColumn": "Book",
+  "userColumn": "User",
+  "loanDate": "From",
+  "dueDate": "Due",
+  "status": "Status",
+  "actions": "Actions",
+  "status_onTime": "On track",
+  "status_dueSoon": "Due soon",
+  "status_overdue": "Overdue",
+  "cancelLoanAction": "Cancel loan of {{title}}",
+  "cancelLoanTitle": "Cancel the loan?",
+  "cancelLoanQuestion": "Cancel the loan of \"{{title}}\" to {{name}}? The copy will become available again.",
+  "confirmCancelLoan": "Cancel loan",
+  "loanCancelSuccess": "Loan cancelled successfully!"
 }

@@ -1,0 +1,48 @@
+.review-modal {
+  max-width: 480px;
+  width: 100%;
+}
+
+.review-modal-rating {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.review-modal-star {
+  border: none;
+  background: none;
+  color: #fb8c00;
+  font-size: 1.6rem;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.review-modal-star:focus-visible {
+  outline: 2px solid rgb(14, 100, 212);
+  border-radius: 4px;
+}
+
+.review-modal-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.review-modal-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #dce3e8;
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.review-modal-error {
+  color: #d32f2f;
+  font-size: 0.875rem;
+}

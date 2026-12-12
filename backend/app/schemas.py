@@ -1,5 +1,6 @@
 from datetime import date, datetime
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -182,3 +183,28 @@ class LoanOut(BaseModel):
 
 class LoanAdminOut(LoanOut):
     user: BookingUserOut
+
+
+class ReviewCreate(BaseModel):
+    kind: Literal["book", "event", "site"]
+    target_id: int | None = None
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(min_length=1, max_length=1000)
+
+
+class ReviewUpdate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(min_length=1, max_length=1000)
+
+
+class ReviewOut(BaseModel):
+    id: int
+    kind: str
+    target_id: int | None = None
+    target_title: str | None = None
+    author_name: str
+    rating: int
+    comment: str
+    status: str
+    created_at: datetime
+    updated_at: datetime | None = None

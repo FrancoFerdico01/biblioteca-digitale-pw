@@ -3,7 +3,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import Sidebar from "../../components/sideBar/Sidebar";
 import BottomLinks from "../../components/bottomLinks/BottomLinks";
 import "./adminLayout.css";
-import { MdCalendarMonth, MdLibraryBooks, MdOutlineDashboard, MdPeople } from "react-icons/md";
+import { MdCalendarMonth, MdLibraryBooks, MdOutlineDashboard, MdPeople, MdRateReview } from "react-icons/md";
 import { clearToken, getMe, getToken } from "../../services/api";
 import { useTranslation } from "react-i18next";
 
@@ -42,14 +42,17 @@ const AdminLayout = () => {
         route_2="/dashboard/events"
         route_3="/dashboard/catalog"
         route_4="/dashboard/community"
+        route_5="/dashboard/reviews"
         icon_1={<MdOutlineDashboard />}
         icon_2={<MdCalendarMonth />}
         icon_3={<MdLibraryBooks />}
         icon_4={<MdPeople />}
+        icon_5={<MdRateReview />}
         label_1={t("dashboard")}
         label_2={t("events")}
         label_3={t("catalog")}
         label_4={t("community")}
+        label_5={t("reviews")}
       />
     </>
   );

@@ -9,7 +9,8 @@ import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
 import InfoTable from "../../components/infoTable/InfoTable";
 import { IoIosFlash } from "react-icons/io";
 import { useEffect, useState } from "react";
-import { getActiveBookings, getActiveLoans, getBooks, getBookingsCount, getEvents, getUsers, type EventBookingItem, type LoanItem } from "../../services/api";
+import { MdRateReview, MdPendingActions } from "react-icons/md";
+import { getActiveBookings, getActiveLoans, getApprovedReviews, getBooks, getBookingsCount, getEvents, getPendingReviews, getUsers, type EventBookingItem, type LoanItem } from "../../services/api";
 import { useTranslation } from "react-i18next";
 
 const formatDate = (value: string, locale: string) =>
@@ -24,6 +25,20 @@ const Dashboard = () => {
   const [bookCount, setBookCount] = useState(0);
   const [activeBookings, setActiveBookings] = useState<EventBookingItem[]>([]);
   const [activeLoans, setActiveLoans] = useState<LoanItem[]>([]);
+  const [approvedReviewCount, setApprovedReviewCount] = useState(0);
+  const [pendingReviewCount, setPendingReviewCount] = useState(0);
+
+  useEffect(() => {
+    getApprovedReviews()
+      .then((reviews) => setApprovedReviewCount(reviews.length))
+      .catch(() => setApprovedReviewCount(0));
+  }, []);
+
+  useEffect(() => {
+    getPendingReviews()
+      .then((reviews) => setPendingReviewCount(reviews.length))
+      .catch(() => setPendingReviewCount(0));
+  }, []);
 
   useEffect(() => {
     getActiveBookings()
@@ -96,6 +111,20 @@ const Dashboard = () => {
       value: eventCount,
       description: t("scheduledEventsDescription", { number: eventCount }),
       icon: <FaCalendarAlt />,
+    },
+    {
+      id: 6,
+      title: t("approvedReviews"),
+      value: approvedReviewCount,
+      description: t("approvedReviewsDescription", { number: approvedReviewCount }),
+      icon: <MdRateReview />,
+    },
+    {
+      id: 7,
+      title: t("pendingReviews"),
+      value: pendingReviewCount,
+      description: t("pendingReviewsDescription", { number: pendingReviewCount }),
+      icon: <MdPendingActions />,
     },
   ];
 
@@ -180,7 +209,12 @@ const Dashboard = () => {
                 `${loan.user.first_name} ${loan.user.last_name}`,
                 formatDate(loan.start_date, dateLocale),
                 formatDate(loan.due_date, dateLocale),
-                overdue ? t("overdue") : t("inProgress"),
+                <span
+                  className={`dashboard-status-dot dashboard-status-dot--${overdue ? "overdue" : "onTime"}`}
+                  role="img"
+                  aria-label={overdue ? t("overdue") : t("inProgress")}
+                  title={overdue ? t("overdue") : t("inProgress")}
+                />,
               ];
             })}
           />

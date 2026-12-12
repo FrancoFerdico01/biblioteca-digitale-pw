@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from .database import Base
 
@@ -84,4 +84,23 @@ class EventBooking(Base):
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
     event = relationship("Event")
+    user = relationship("User")
+
+class Review(Base):
+    """Recensione o feedback: kind 'book' o 'event' punta a target_id, 'site' non ha target.
+    Resta in attesa di approvazione dell'admin finché status non è 'approved'."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "target_id", name="uq_review_user_target"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String(10), nullable=False)
+    target_id = Column(Integer, nullable=True)
+    rating = Column(Integer, nullable=False)
+    comment = Column(Text, nullable=False)
+    status = Column(String(10), nullable=False, default="pending")
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, nullable=True)
+
     user = relationship("User")

@@ -62,3 +62,12 @@
 .info-table tbody tr:hover {
   background-color: #f9fbfc;
 }
+
+.info-table-row-clickable {
+  cursor: pointer;
+}
+
+.info-table-row-clickable:focus-visible {
+  outline: 2px solid rgb(14, 100, 212);
+  outline-offset: -2px;
+}

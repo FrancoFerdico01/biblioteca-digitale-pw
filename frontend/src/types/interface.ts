@@ -22,6 +22,21 @@ interface CardProps {
 
 export type { CardProps };
 
+interface ReviewItem {
+  id: number;
+  author: string;
+  subject: string | null;
+  rating: number;
+  comment: string;
+  created_at: string;
+}
+
+interface ReviewsProps {
+  reviews: ReviewItem[];
+}
+
+export type { ReviewItem, ReviewsProps };
+
 interface WrapperProps<T> {
   subtitle?: string;
   title?: string;
@@ -101,14 +116,17 @@ interface BottomLinksProps {
   route_2: string;
   route_3: string;
   route_4?: string;
+  route_5?: string;
   icon_1: React.ReactNode;
   icon_2: React.ReactNode;
   icon_3: React.ReactNode;
   icon_4?: React.ReactNode;
+  icon_5?: React.ReactNode;
   label_1: string;
   label_2: string;
   label_3: string;
   label_4?: string;
+  label_5?: string;
 }
 
 export type { BottomLinksProps };
@@ -128,6 +146,7 @@ interface InfoTableProps {
   caption?: string;
   headers: string[];
   rows: TableRow[];
+  onRowClick?: (rowIndex: number) => void;
 }
 
 export type { InfoTableProps, TableRow };

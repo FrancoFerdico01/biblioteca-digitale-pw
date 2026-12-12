@@ -12,14 +12,15 @@ from ..uploads import delete_image, save_image
 
 
 def purge_expired_events(db: Session = Depends(get_db)) -> None:
-    """Elimina gli eventi con data passata, insieme alle loro prenotazioni e immagini."""
-    expired = db.scalars(select(Event).where(Event.event_date < date.today())).all()
+    """Elimina gli eventi passati senza prenotazioni, con le loro immagini.
+    Quelli con prenotazioni restano, così chi ha partecipato può lasciare una recensione."""
+    has_bookings = select(EventBooking.id).where(EventBooking.event_id == Event.id).exists()
+    expired = db.scalars(select(Event).where(Event.event_date < date.today(), ~has_bookings)).all()
     if not expired:
         return
 
     expired_ids = [event.id for event in expired]
     images = [event.image_url for event in expired]
-    db.execute(delete(EventBooking).where(EventBooking.event_id.in_(expired_ids)))
     db.execute(delete(Event).where(Event.id.in_(expired_ids)))
     db.commit()
     for image_url in images:
@@ -35,8 +36,13 @@ router = APIRouter(
 
 @router.get("", response_model=list[EventOut])
 def list_events(db: Session = Depends(get_db)):
-    """Eventi pubblici, dal più vicino nel tempo."""
-    return db.scalars(select(Event).order_by(Event.event_date, Event.event_time)).all()
+    """Eventi pubblici futuri (oggi incluso), dal più vicino nel tempo."""
+    stmt = (
+        select(Event)
+        .where(Event.event_date >= date.today())
+        .order_by(Event.event_date, Event.event_time)
+    )
+    return db.scalars(stmt).all()
 
 
 @router.post("", response_model=EventOut, status_code=status.HTTP_201_CREATED)
@@ -118,15 +124,17 @@ def my_bookings(
 
 
 @router.delete("/bookings/{booking_id}", status_code=status.HTTP_204_NO_CONTENT)
-def cancel_my_booking(
+def cancel_booking(
     booking_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Annulla una prenotazione dell'utente loggato: il posto torna disponibile."""
+    """Annulla una prenotazione: l'utente può annullare le proprie, l'admin quelle di chiunque."""
     booking = db.get(EventBooking, booking_id)
-    if booking is None or booking.user_id != current_user.id:
+    if booking is None or (booking.user_id != current_user.id and not current_user.is_admin):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Prenotazione non trovata")
+    if booking.event.event_date < date.today():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Non puoi annullare la prenotazione di un evento già svolto")
     booking.event.available_seats += booking.seats
     db.delete(booking)
     db.commit()
@@ -153,6 +161,8 @@ def book_event(
     event = db.get(Event, event_id)
     if event is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Evento non trovato")
+    if event.event_date < date.today():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Non puoi prenotare un evento già svolto")
 
     already_booked = db.scalar(
         select(EventBooking).where(

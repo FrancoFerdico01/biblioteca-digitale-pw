@@ -7,6 +7,7 @@ import { MdOutlineDashboard } from "react-icons/md";
 import { MdCalendarMonth } from "react-icons/md";
 import { MdLibraryBooks } from "react-icons/md";
 import { MdPeople } from "react-icons/md";
+import { MdRateReview } from "react-icons/md";
 import { clearToken } from "../../services/api";
 import { useTranslation } from "react-i18next";
 
@@ -34,6 +35,9 @@ const Sidebar = () => {
               </li>
               <li className="sidebar-item">
                 <Link to="/dashboard/community"><MdPeople />{t("community")}</Link>
+              </li>
+              <li className="sidebar-item">
+                <Link to="/dashboard/reviews"><MdRateReview />{t("reviews")}</Link>
               </li>
             </ul>
           </nav>

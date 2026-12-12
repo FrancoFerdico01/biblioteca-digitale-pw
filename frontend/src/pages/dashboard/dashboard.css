@@ -63,6 +63,21 @@
   color: #555;
 }
 
+.dashboard-status-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dashboard-status-dot--onTime {
+  background-color: #2e7d32;
+}
+
+.dashboard-status-dot--overdue {
+  background-color: #e53935;
+}
+
 .dashboard-operations {
   gap: 20px;
   display: flex;

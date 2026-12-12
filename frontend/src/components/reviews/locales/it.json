@@ -1,0 +1,8 @@
+{
+  "subtitle": "Dicono di noi",
+  "title": "Recensioni e feedback",
+  "description": "Le opinioni di chi frequenta la biblioteca.",
+  "empty": "Non ci sono ancora recensioni.",
+  "ratingLabel": "Valutazione: {{count}} su 5 stelle",
+  "siteFeedback": "Feedback sul sito"
+}

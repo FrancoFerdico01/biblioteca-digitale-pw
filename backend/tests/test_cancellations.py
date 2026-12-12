@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
 from app.models import Book, Event, EventBooking, Loan, User
-from app.routers.events import cancel_my_booking
+from app.routers.events import cancel_booking
 from app.routers.loans import cancel_loan
 
 
@@ -63,7 +63,7 @@ class CancellationTest(unittest.TestCase):
 
     def test_cancel_booking_deletes_it_and_restores_seat(self):
         with self.sessions() as db:
-            cancel_my_booking(self.booking_id, db=db, current_user=db.get(User, self.owner_id))
+            cancel_booking(self.booking_id, db=db, current_user=db.get(User, self.owner_id))
         with self.sessions() as db:
             self.assertIsNone(db.get(EventBooking, self.booking_id))
             self.assertEqual(db.get(Event, self.event_id).available_seats, 10)
@@ -71,11 +71,26 @@ class CancellationTest(unittest.TestCase):
     def test_cannot_cancel_another_users_booking(self):
         with self.sessions() as db:
             with self.assertRaises(HTTPException) as ctx:
-                cancel_my_booking(self.booking_id, db=db, current_user=db.get(User, self.other_id))
+                cancel_booking(self.booking_id, db=db, current_user=db.get(User, self.other_id))
             self.assertEqual(ctx.exception.status_code, 404)
         with self.sessions() as db:
             self.assertIsNotNone(db.get(EventBooking, self.booking_id))
             self.assertEqual(db.get(Event, self.event_id).available_seats, 9)
+
+    def test_admin_can_cancel_any_loan_and_booking(self):
+        with self.sessions() as db:
+            admin = User(first_name="Admin", last_name="X", email="admin@x.it", hashed_password="x", is_admin=True)
+            db.add(admin)
+            db.commit()
+            admin_id = admin.id
+        with self.sessions() as db:
+            cancel_loan(self.loan_id, db=db, current_user=db.get(User, admin_id))
+            cancel_booking(self.booking_id, db=db, current_user=db.get(User, admin_id))
+        with self.sessions() as db:
+            self.assertIsNone(db.get(Loan, self.loan_id))
+            self.assertIsNone(db.get(EventBooking, self.booking_id))
+            self.assertEqual(db.get(Book, self.book_id).available_copies, 2)
+            self.assertEqual(db.get(Event, self.event_id).available_seats, 10)
 
 
 if __name__ == "__main__":
