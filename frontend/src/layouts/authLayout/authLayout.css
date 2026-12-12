@@ -41,13 +41,13 @@
 }
 
 .auth-layout-sidebar-text {
-  font-size: 16px;
+  font-size: 1rem;
   color: black;
   line-height: 1.6;
 }
 
 .auth-layout-sidebar-title {
-  font-size: 30px;
+  font-size: 1.875rem;
   font-weight: 700;
   color:black;
   line-height: 1.2;

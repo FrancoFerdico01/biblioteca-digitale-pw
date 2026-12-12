@@ -27,27 +27,35 @@
   padding: 8px;
   border: none;
   border-radius: 4px;
-  font-size: 14px;
+  /* px fisso: sotto i 16px iOS ingrandisce il campo al focus */
+  font-size: 16px;
   padding:3px;
 }
 
-.filter-button {
-  padding: 10px 14px;
-  border: none;
-  border-radius: 4px;
-  background-color: rgb(14, 100, 212);;
-  color: white;
-  font-size: 14px;
-  cursor: pointer;
+.filter-icon-button {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background-color: rgb(14, 100, 212);
+  color: white;
 }
 
-.filter-button:hover {
-  background-color: #0056b3;
+button.filter-icon-button {
+  cursor: pointer;
 }
 
+.filter-icon-button--clear {
+  background-color: #e53935;
+}
+
+.filter-icon-button--clear:hover {
+  background-color: #b71c1c;
+}
 
 .filter-buttons {
   display: flex;
@@ -62,7 +70,7 @@
   border-radius: 16px;
   background-color: #a0a0a0;
   color: white;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 

@@ -56,6 +56,7 @@ export interface User {
   phone: string | null;
   is_admin: boolean;
   created_at: string;
+  last_login: string | null;
 }
 
 export interface RegisterData {
@@ -92,6 +93,8 @@ export const login = async (email: string, password: string) => {
 export const getMe = () => request<User>("/auth/me");
 
 export const getUsers = () => request<User[]>("/users");
+
+export const deleteUser = (id: number) => request<void>(`/users/${id}`, { method: "DELETE" });
 
 export interface BookItem {
   id: number;

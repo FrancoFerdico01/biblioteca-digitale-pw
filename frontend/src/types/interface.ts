@@ -33,8 +33,9 @@ interface WrapperProps<T> {
 export type { WrapperProps };
 interface FilterProps {
   category?: FilterCategory;
-  onCategoryChange: (category: FilterCategory) => void;
+  onCategoryChange?: (category: FilterCategory) => void;
   onSearch: (term: string) => void;
+  placeholder?: string;
 }
 
 export type { FilterProps };

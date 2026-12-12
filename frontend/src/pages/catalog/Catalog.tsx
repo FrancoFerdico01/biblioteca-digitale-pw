@@ -61,7 +61,7 @@ const Catalog = () => {
   const visibleBooks =
     category !== "books"
       ? books.filter((book) =>
-          matchesTerm(term, book.title, book.author, book.pickup_location ?? ""),
+          matchesTerm(term, book.title, book.author, book.genre ?? "", book.pickup_location ?? ""),
         )
       : [];
   return (
@@ -81,6 +81,7 @@ const Catalog = () => {
           category={category}
           onCategoryChange={setCategory}
           onSearch={setSearchTerm}
+          placeholder={t("searchPlaceholder")}
         />
         {!loaded && !error && <Loader />}
         {visibleBooks.length > 0 && (

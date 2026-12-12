@@ -66,8 +66,8 @@ const Modal = ({
             </div>
           ) : actionTo || onConfirm ? null : (
             <div className="modal-links">
-              <Link to="/login">{t("login")}</Link>
-              <Link to="/register">{t("register")}</Link>
+              <Link to="/login" onClick={onClose}>{t("login")}</Link>
+              <Link to="/register" onClick={onClose}>{t("register")}</Link>
             </div>
           )}
           {error && <p style={{ color: "red" }}>{error}</p>}

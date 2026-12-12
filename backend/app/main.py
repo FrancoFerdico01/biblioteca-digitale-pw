@@ -29,6 +29,9 @@ def add_missing_user_columns():
     if "is_verified" not in columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN NOT NULL DEFAULT TRUE"))
+    if "last_login" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN last_login TIMESTAMP"))
 
 
 def ensure_admin():

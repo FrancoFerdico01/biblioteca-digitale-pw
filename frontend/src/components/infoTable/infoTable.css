@@ -29,13 +29,13 @@
   width: 100%;
   border-collapse: collapse;
   color: #202b30;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .info-table caption {
   padding: 12px 16px;
   color: #202b30;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   text-align: left;
 }

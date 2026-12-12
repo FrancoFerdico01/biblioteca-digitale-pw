@@ -18,3 +18,55 @@
   font-size: 1.2em;
   margin-bottom: 20px;
 }
+
+.community-search {
+  margin-bottom: 30px;
+}
+
+.community-delete-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dce3e8;
+  border-radius: 50%;
+  background: #fff;
+  color: #e53935;
+  cursor: pointer;
+}
+
+.community-delete-button:hover,
+.community-delete-button:focus-visible {
+  border-color: #e53935;
+  background-color: #fdecea;
+}
+
+.community-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.community-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.community-status--active .community-status-dot {
+  background-color: #2e7d32;
+}
+
+.community-status--inactive .community-status-dot {
+  background-color: #e53935;
+}
+
+.community-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  font-size: 0.875rem;
+}

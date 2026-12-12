@@ -2,6 +2,7 @@
   "email": "Email",
   "password": "Password",
   "register": "Sign up",
+  "noAccount": "Don't have an account? Sign up",
   "firstName": "First name",
   "lastName": "Last name",
   "phone": "Phone number",

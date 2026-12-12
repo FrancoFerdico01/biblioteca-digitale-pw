@@ -24,6 +24,8 @@ class User(Base):
     is_admin = Column(Boolean, nullable=False, default=False)
     # Il login è consentito solo dopo la conferma dell'email
     is_verified = Column(Boolean, nullable=False, default=False)
+    # Ultimo login riuscito: None finché l'utente non accede
+    last_login = Column(DateTime, nullable=True)
 
 
 class Book(Base):

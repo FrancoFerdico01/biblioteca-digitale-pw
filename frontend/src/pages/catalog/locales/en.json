@@ -6,6 +6,7 @@
   "description": "Here you can view the entire catalog or add a new book.",
   "loadError": "Unable to load the catalog: {{error}}",
   "availableBooks": "Available Books",
+  "searchPlaceholder": "Search books by title, author, genre...",
   "addBook": "Add Book",
   "addDescription": "Fill in the form below to add a new book to the catalog.",
   "publishTitle": "Publish a new book!",

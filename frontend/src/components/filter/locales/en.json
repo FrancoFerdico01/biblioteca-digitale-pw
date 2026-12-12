@@ -3,5 +3,5 @@
   "events": "Events",
   "books": "Books",
   "placeholder": "Search events, guided tours...",
-  "search": "Search"
+  "clear": "Clear search"
 }

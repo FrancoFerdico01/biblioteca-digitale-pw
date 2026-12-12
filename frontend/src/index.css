@@ -17,4 +17,6 @@
 
 html {
   scroll-behavior: smooth;
+  /* Font base fluido: 14px su mobile, 16px da desktop. Tutti i font in rem si adattano di conseguenza. */
+  font-size: clamp(0.875rem, 0.8rem + 0.25vw, 1rem);
 }

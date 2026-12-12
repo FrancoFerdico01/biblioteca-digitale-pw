@@ -2,6 +2,8 @@
   "greeting": "HELLO ADMIN",
   "loanedBooks": "Books on Loan",
   "loanedBooksDescription": "There are currently {{number}} books on loan",
+  "catalogBooks": "Books in Catalog",
+  "catalogBooksDescription": "There are currently {{number}} books in the catalog",
   "bookings": "Bookings",
   "bookingsDescription": "There are currently {{number}} bookings",
   "registeredUsers": "Registered Users",

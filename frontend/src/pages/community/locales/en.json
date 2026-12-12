@@ -4,9 +4,22 @@
   "loading": "Loading users...",
   "loadError": "Unable to load users: {{error}}",
   "users": "Registered users ({{number}})",
+  "searchPlaceholder": "Search users by name, email or phone...",
+  "noResults": "No users found.",
   "id": "ID",
   "name": "Name",
   "email": "Email",
   "phone": "Phone",
-  "registeredSince": "Registered since"
+  "registeredSince": "Registered since",
+  "status": "Status",
+  "active": "Active",
+  "inactive": "Inactive",
+  "activeLegend": "Logged in within the last 30 days",
+  "inactiveLegend": "No login for over 30 days",
+  "actions": "Actions",
+  "deleteAction": "Delete user {{name}}",
+  "deleteTitle": "Delete user?",
+  "deleteQuestion": "Delete user {{name}}? This action cannot be undone.",
+  "confirmDelete": "Delete",
+  "deleteSuccess": "User deleted."
 }

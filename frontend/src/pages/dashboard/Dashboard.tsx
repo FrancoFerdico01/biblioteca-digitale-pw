@@ -1,7 +1,7 @@
 import Wrapper from "../../components/wrapper/Wrapper";
 import StatTile from "../../components/statTile/StatTile";
 import "./dashboard.css";
-import { FaBook, FaCalendarAlt } from "react-icons/fa";
+import { FaBook, FaBookOpen, FaCalendarAlt } from "react-icons/fa";
 import { PiBookmarksBold } from "react-icons/pi";
 import { MdOutlineTableChart, MdPeople } from "react-icons/md";
 import { ImStatsBars } from "react-icons/im";
@@ -9,7 +9,7 @@ import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
 import InfoTable from "../../components/infoTable/InfoTable";
 import { IoIosFlash } from "react-icons/io";
 import { useEffect, useState } from "react";
-import { getActiveBookings, getActiveLoans, getBookingsCount, getEvents, getUsers, type EventBookingItem, type LoanItem } from "../../services/api";
+import { getActiveBookings, getActiveLoans, getBooks, getBookingsCount, getEvents, getUsers, type EventBookingItem, type LoanItem } from "../../services/api";
 import { useTranslation } from "react-i18next";
 
 const formatDate = (value: string, locale: string) =>
@@ -21,6 +21,7 @@ const Dashboard = () => {
   const [userCount, setUserCount] = useState(0);
   const [eventCount, setEventCount] = useState(0);
   const [bookingCount, setBookingCount] = useState(0);
+  const [bookCount, setBookCount] = useState(0);
   const [activeBookings, setActiveBookings] = useState<EventBookingItem[]>([]);
   const [activeLoans, setActiveLoans] = useState<LoanItem[]>([]);
 
@@ -43,6 +44,12 @@ const Dashboard = () => {
   }, []);
 
   useEffect(() => {
+    getBooks()
+      .then((books) => setBookCount(books.length))
+      .catch(() => setBookCount(0));
+  }, []);
+
+  useEffect(() => {
     getEvents()
       .then((events) => setEventCount(events.length))
       .catch(() => setEventCount(0));
@@ -61,6 +68,13 @@ const Dashboard = () => {
       value: activeLoans.length,
       description: t("loanedBooksDescription", { number: activeLoans.length }),
       icon: <FaBook />,
+    },
+    {
+      id: 2,
+      title: t("catalogBooks"),
+      value: bookCount,
+      description: t("catalogBooksDescription", { number: bookCount }),
+      icon: <FaBookOpen />,
     },
     {
       id: 3,

@@ -15,7 +15,8 @@
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  font-size: 14px;
+  /* px fisso: sotto i 16px iOS ingrandisce il campo al focus */
+  font-size: 16px;
 }
 
 .input-custom-password {
@@ -40,7 +41,7 @@
   border-radius: 4px;
   background: transparent;
   color: #526168;
-  font-size: 19px;
+  font-size: 1.1875rem;
   cursor: pointer;
 }
 
@@ -65,5 +66,5 @@
 
 .input-custom-error {
   color: #b91c1c;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }

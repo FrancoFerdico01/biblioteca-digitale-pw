@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -54,6 +56,8 @@ def login(data: UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Credenziali non valide")
     if not user.is_verified:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Email non ancora confermata: controlla la tua casella di posta")
+    user.last_login = datetime.now(timezone.utc)
+    db.commit()
     return Token(access_token=create_access_token(user.id))
 
 

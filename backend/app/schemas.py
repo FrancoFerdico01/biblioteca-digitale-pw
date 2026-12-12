@@ -98,6 +98,7 @@ class UserOut(BaseModel):
     phone: str | None = None
     is_admin: bool
     created_at: datetime
+    last_login: datetime | None = None
 
 
 class BookOut(BaseModel):

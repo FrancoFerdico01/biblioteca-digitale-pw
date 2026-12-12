@@ -4,9 +4,22 @@
   "loading": "Caricamento utenti...",
   "loadError": "Impossibile caricare gli utenti: {{error}}",
   "users": "Utenti registrati ({{number}})",
+  "searchPlaceholder": "Cerca utenti per nome, email o telefono...",
+  "noResults": "Nessun utente trovato.",
   "id": "ID",
   "name": "Nome",
   "email": "Email",
   "phone": "Telefono",
-  "registeredSince": "Iscritto da"
+  "registeredSince": "Iscritto da",
+  "status": "Stato",
+  "active": "Attivo",
+  "inactive": "Inattivo",
+  "activeLegend": "Accesso negli ultimi 30 giorni",
+  "inactiveLegend": "Nessun accesso da oltre 30 giorni",
+  "actions": "Azioni",
+  "deleteAction": "Elimina utente {{name}}",
+  "deleteTitle": "Eliminare l'utente?",
+  "deleteQuestion": "Eliminare l'utente {{name}}? L'operazione non può essere annullata.",
+  "confirmDelete": "Elimina",
+  "deleteSuccess": "Utente eliminato."
 }

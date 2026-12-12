@@ -1,5 +1,5 @@
 .language-selector {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #555;
   border: 1px solid #ccc;
@@ -10,7 +10,7 @@
 }
 
 .language-selector option {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #555;
   background-color: white;

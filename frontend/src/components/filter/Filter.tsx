@@ -1,6 +1,5 @@
-import { useState, type SubmitEvent } from "react";
-import { IoSearchOutline } from "react-icons/io5";
-import { FaArrowRightLong } from "react-icons/fa6";
+import { useState } from "react";
+import { IoClose, IoSearchOutline } from "react-icons/io5";
 import type { FilterCategory } from "../../types/types";
 import type { FilterProps } from "../../types/interface";
 import {useLocation} from "react-router-dom";
@@ -9,36 +8,45 @@ import "./filter.css";
 
 const categories: FilterCategory[] = ["all", "events", "books"];
 
-const Filter = ({ category, onCategoryChange, onSearch }: FilterProps) => {
+const Filter = ({ category, onCategoryChange, onSearch, placeholder }: FilterProps) => {
   const { t } = useTranslation("filter");
   const [inputValue, setInputValue] = useState("");
 
   const location = useLocation();
 
-  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    onSearch(inputValue);
+  const handleChange = (value: string) => {
+    setInputValue(value);
+    onSearch(value);
   };
 
   return (
     <div className="filter">
-      <form className="filter-input-container" onSubmit={handleSubmit}>
+      <div className="filter-input-container">
         <div className="filter-input-content">
-          <IoSearchOutline size={20} />
           <input
             className="filter-input"
             type="text"
-            placeholder={t("placeholder")}
+            placeholder={placeholder ?? t("placeholder")}
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e) => handleChange(e.target.value)}
           />
+          {inputValue ? (
+            <button
+              className="filter-icon-button filter-icon-button--clear"
+              type="button"
+              aria-label={t("clear")}
+              onClick={() => handleChange("")}
+            >
+              <IoClose size={20} />
+            </button>
+          ) : (
+            <span className="filter-icon-button" aria-hidden="true">
+              <IoSearchOutline size={20} />
+            </span>
+          )}
         </div>
-        <button className="filter-button" type="submit">
-          {t("search")}
-          <FaArrowRightLong size={16} style={{ marginLeft: "5px" }} />
-        </button>
-      </form>
-      {location.pathname === "/" ? (
+      </div>
+      {location.pathname === "/" && onCategoryChange ? (
          <div className="filter-buttons">
         {categories.map((value) => (
           <button

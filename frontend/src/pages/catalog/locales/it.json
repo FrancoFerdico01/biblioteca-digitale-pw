@@ -6,6 +6,7 @@
   "description": "Qui puoi vedere tutto il catalogo o aggiungere un nuovo libro.",
   "loadError": "Impossibile caricare il catalogo: {{error}}",
   "availableBooks": "Libri Disponibili",
+  "searchPlaceholder": "Cerca libri per titolo, autore, genere...",
   "addBook": "Aggiungi Libro",
   "addDescription": "Compila il modulo sottostante per aggiungere un nuovo libro al catalogo.",
   "publishTitle": "Pubblica nuovo libro!",

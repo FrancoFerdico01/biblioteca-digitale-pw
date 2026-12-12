@@ -159,9 +159,14 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
       {error && <p style={{ color: "red" }}>{error === "unexpected" ? t("unexpectedError") : getErrorMessage(error)}</p>}
       <CustomButton type="submit" disabled={sending || sent}>{buttonText}</CustomButton>
       {isLogin ? (
-        <Link className="form-link" to="/forgot-password">
-          {linkText}
-        </Link>
+        <div className="form-links">
+          <Link className="form-link" to="/register">
+            {t("noAccount")}
+          </Link>
+          <Link className="form-link" to="/forgot-password">
+            {linkText}
+          </Link>
+        </div>
       ) : (
         <a className="form-link" href="">
           {linkText}

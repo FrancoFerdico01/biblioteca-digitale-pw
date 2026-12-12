@@ -2,6 +2,8 @@
   "greeting": "CIAO ADMIN",
   "loanedBooks": "Libri Prestati",
   "loanedBooksDescription": "Ci sono attualmente {{number}} libri in prestito",
+  "catalogBooks": "Libri in Catalogo",
+  "catalogBooksDescription": "Ci sono attualmente {{number}} libri in catalogo",
   "bookings": "Prenotazioni",
   "bookingsDescription": "Ci sono attualmente {{number}} prenotazioni",
   "registeredUsers": "Utenti Registrati",
