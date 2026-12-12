@@ -15,16 +15,34 @@ def verification_link(token: str) -> str:
     return f"{base_url}/verify-email?token={token}"
 
 
+def password_reset_link(token: str) -> str:
+    base_url = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+    return f"{base_url}/reset-password?token={token}"
+
+
 def send_verification_email(to: str, first_name: str, link: str) -> None:
-    """Invia il link di conferma via SMTP (variabili SMTP_* nel .env)."""
     body = (
         f"Ciao {first_name},\n\n"
         "grazie per esserti registrato alla Biblioteca Digitale.\n"
         f"Per confermare la registrazione apri questo link (valido 2 ore):\n{link}\n\n"
         "Se non sei stato tu a registrarti, ignora questo messaggio."
     )
+    _send_email(to, "Conferma la tua registrazione alla Biblioteca Digitale", body, link)
+
+
+def send_password_reset_email(to: str, first_name: str, link: str) -> None:
+    body = (
+        f"Ciao {first_name},\n\n"
+        "abbiamo ricevuto una richiesta di reimpostazione della password per il tuo account.\n"
+        f"Per scegliere una nuova password apri questo link (valido 30 minuti):\n{link}\n\n"
+        "Se non sei stato tu a richiederla, ignora questo messaggio: la password resta invariata."
+    )
+    _send_email(to, "Reimposta la password della Biblioteca Digitale", body, link)
+
+
+def _send_email(to: str, subject: str, body: str, link: str) -> None:
+    """Invia l'email via Brevo API se BREVO_API_KEY è impostata, altrimenti via SMTP (variabili SMTP_* nel .env)."""
     sender = os.environ.get("SMTP_FROM", "no-reply@bibliotecadigitale.it")
-    subject = "Conferma la tua registrazione alla Biblioteca Digitale"
 
     api_key = os.environ.get("BREVO_API_KEY", "").strip()
     if api_key:

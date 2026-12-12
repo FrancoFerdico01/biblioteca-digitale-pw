@@ -46,6 +46,8 @@ import loaderIt from "../components/loader/locales/it.json";
 import loaderEn from "../components/loader/locales/en.json";
 import verifyEmailIt from "../pages/verifyEmail/locales/it.json";
 import verifyEmailEn from "../pages/verifyEmail/locales/en.json";
+import passwordResetIt from "../pages/passwordReset/locales/it.json";
+import passwordResetEn from "../pages/passwordReset/locales/en.json";
 
 const savedLanguage = localStorage.getItem("language") ?? "it";
 
@@ -75,6 +77,7 @@ i18n.use(initReactI18next).init({
       activities: activitiesIt,
       loader: loaderIt,
       verifyEmail: verifyEmailIt,
+      passwordReset: passwordResetIt,
     },
     en: {
       common: commonEn,
@@ -100,6 +103,7 @@ i18n.use(initReactI18next).init({
       activities: activitiesEn,
       loader: loaderEn,
       verifyEmail: verifyEmailEn,
+      passwordReset: passwordResetEn,
     },
   },
   lng: savedLanguage,

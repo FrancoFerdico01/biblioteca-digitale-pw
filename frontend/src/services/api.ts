@@ -72,6 +72,15 @@ export const register = (data: RegisterData) =>
 export const verifyEmail = (token: string) =>
   request<{ message: string }>("/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) });
 
+export const forgotPassword = (email: string) =>
+  request<{ message: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+
+export const resetPassword = (token: string, password: string) =>
+  request<{ message: string }>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, password }),
+  });
+
 export const login = async (email: string, password: string) => {
   const { access_token } = await request<{ access_token: string }>("/auth/login", {
     method: "POST",

@@ -3,7 +3,7 @@ import InputCustom from "../inputCustom/InputCustom";
 import CustomButton from "../customButton/CustomButton";
 import "./form.css";
 import type { FormProps } from "../../types/interface";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   ApiError,
@@ -158,9 +158,15 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
       </div>
       {error && <p style={{ color: "red" }}>{error === "unexpected" ? t("unexpectedError") : getErrorMessage(error)}</p>}
       <CustomButton type="submit" disabled={sending || sent}>{buttonText}</CustomButton>
-      <a className="form-link" href="">
-        {linkText}
-      </a>
+      {isLogin ? (
+        <Link className="form-link" to="/forgot-password">
+          {linkText}
+        </Link>
+      ) : (
+        <a className="form-link" href="">
+          {linkText}
+        </a>
+      )}
       {toast && (
         <Toast key={toast.id} message={toast.text} type={toast.type} duration={6000} onClose={closeToast} />
       )}

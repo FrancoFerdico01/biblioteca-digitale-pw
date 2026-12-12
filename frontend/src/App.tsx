@@ -8,6 +8,8 @@ import Catalog from "./pages/catalog/Catalog";
 import Login from "./pages/login/Login";
 import Register from "./pages/register/Register";
 import VerifyEmail from "./pages/verifyEmail/VerifyEmail";
+import ForgotPassword from "./pages/passwordReset/ForgotPassword";
+import ResetPassword from "./pages/passwordReset/ResetPassword";
 import Events from "./pages/events/Events";
 import Community from "./pages/community/Community";
 import Activities from "./pages/activities/Activities";
@@ -30,6 +32,8 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
           </Route>
 
           {/* layot per l'area amministrativa*/}

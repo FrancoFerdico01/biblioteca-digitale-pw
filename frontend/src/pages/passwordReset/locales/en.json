@@ -1,0 +1,22 @@
+{
+  "email": "Email",
+  "forgotTitle": "Reset password",
+  "forgotText": "Enter your account email: we will send you a link to reset your password.",
+  "sendLink": "Send link",
+  "sentText": "If the email is registered, you will receive a link to reset your password shortly. Check your spam folder too.",
+  "backToLogin": "Back to login",
+  "genericError": "Something went wrong. Please try again later.",
+  "resetTitle": "New password",
+  "resetText": "Choose a new password of at least 8 characters.",
+  "newPassword": "New password",
+  "confirmPassword": "Confirm password",
+  "passwordShort": "The password must be at least 8 characters long.",
+  "mismatch": "The passwords do not match.",
+  "save": "Save password",
+  "successTitle": "Password updated",
+  "successText": "You can now log in with your new password.",
+  "goToLogin": "Go to login",
+  "invalidTitle": "Invalid link",
+  "invalidText": "The link is invalid or has expired. Request a new one.",
+  "requestNew": "Request a new link"
+}

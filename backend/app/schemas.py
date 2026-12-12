@@ -65,6 +65,27 @@ class EmailVerificationIn(BaseModel):
     token: str = Field(max_length=2048)
 
 
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, v: str) -> str:
+        return v.lower()
+
+
+class PasswordResetIn(BaseModel):
+    token: str = Field(max_length=2048)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def password_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("La password non può contenere solo spazi")
+        return v
+
+
 class UserOut(BaseModel):
     """Dati restituiti al client: niente password."""
 

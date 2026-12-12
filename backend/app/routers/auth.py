@@ -5,14 +5,17 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..dependencies import get_current_user
-from ..mailer import send_verification_email, verification_link
+from ..mailer import password_reset_link, send_password_reset_email, send_verification_email, verification_link
 from ..models import User
-from ..schemas import EmailVerificationIn, Token, UserCreate, UserLogin, UserOut
+from ..schemas import EmailVerificationIn, ForgotPasswordIn, PasswordResetIn, Token, UserCreate, UserLogin, UserOut
 from ..security import (
     create_access_token,
+    create_password_reset_token,
     create_registration_token,
+    decode_password_reset_token,
     decode_registration_token,
     hash_password,
+    reset_token_user_id,
     verify_password,
 )
 
@@ -77,3 +80,29 @@ def verify_email(data: EmailVerificationIn, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+@router.post("/forgot-password")
+def forgot_password(data: ForgotPasswordIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == data.email))
+    if user is not None:
+        token = create_password_reset_token(user.id, user.hashed_password)
+        link = password_reset_link(token)
+        background_tasks.add_task(send_password_reset_email, user.email, user.first_name, link)
+    # Stessa risposta con o senza account: non riveliamo quali email sono registrate
+    return {"message": "Se l'email è registrata, riceverai un link per reimpostare la password"}
+
+
+@router.post("/reset-password")
+def reset_password(data: PasswordResetIn, db: Session = Depends(get_db)):
+    # Il token contiene l'id utente: lo cerchiamo per verificare il token contro il suo hash attuale
+    user_id = reset_token_user_id(data.token)
+    user = db.get(User, user_id) if user_id is not None else None
+    if user is None or decode_password_reset_token(data.token, user.hashed_password) is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Link non valido o scaduto")
+
+    user.hashed_password = hash_password(data.password)
+    # Aprire il link inviato all'email dimostra che la casella è dell'utente: l'email risulta confermata
+    user.is_verified = True
+    db.commit()
+    return {"message": "Password aggiornata"}

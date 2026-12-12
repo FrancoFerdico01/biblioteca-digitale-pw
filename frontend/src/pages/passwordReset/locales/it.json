@@ -1,0 +1,22 @@
+{
+  "email": "Email",
+  "forgotTitle": "Recupera password",
+  "forgotText": "Inserisci l'email del tuo account: ti invieremo un link per reimpostare la password.",
+  "sendLink": "Invia link",
+  "sentText": "Se l'email è registrata, riceverai a breve un link per reimpostare la password. Controlla anche la cartella spam.",
+  "backToLogin": "Torna al login",
+  "genericError": "Si è verificato un errore. Riprova più tardi.",
+  "resetTitle": "Nuova password",
+  "resetText": "Scegli una nuova password di almeno 8 caratteri.",
+  "newPassword": "Nuova password",
+  "confirmPassword": "Conferma password",
+  "passwordShort": "La password deve contenere almeno 8 caratteri.",
+  "mismatch": "Le password non coincidono.",
+  "save": "Salva password",
+  "successTitle": "Password aggiornata",
+  "successText": "Ora puoi accedere con la nuova password.",
+  "goToLogin": "Vai al login",
+  "invalidTitle": "Link non valido",
+  "invalidText": "Il link non è valido o è scaduto. Richiedine uno nuovo.",
+  "requestNew": "Richiedi un nuovo link"
+}
