@@ -1,5 +1,6 @@
 .dashboard {
   background-color: #f8f9ff;
+  min-height: 100vh;
   padding: 20px;
   padding-bottom: 100px;
   gap: 15px;
