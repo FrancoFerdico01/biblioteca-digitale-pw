@@ -1,16 +1,15 @@
-import React from "react";
 import Navbar from "../../components/navbar/Navbar";
-import { Outlet } from "react-router-dom";
 import Footer from "../../components/footer/Footer";
-import "./authLayout.css";
 import Brand from "../../components/brand/Brand";
+import BottomLinks from "../../components/bottomLinks/BottomLinks";
 import { BsBookmarkCheck } from "react-icons/bs";
 import { MdCalendarMonth, MdLibraryBooks } from "react-icons/md";
 import { IoMdHome } from "react-icons/io";
-import BottomLinks from "../../components/bottomLinks/BottomLinks";
+import { Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import "./authLayout.css";
 
-const AuthLayout: React.FC = () => {
+const AuthLayout = () => {
   const { t } = useTranslation("authLayout");
   const { t: tNavbar } = useTranslation("navbar");
   return (
@@ -36,10 +35,10 @@ const AuthLayout: React.FC = () => {
         route_2="/#events"
         route_3="/#featured-books"
         route_4="/activities"
-        icon_1={<IoMdHome />}
-        icon_2={<MdCalendarMonth />}
-        icon_3={<MdLibraryBooks />}
-        icon_4={<BsBookmarkCheck />}
+        icon_1={<IoMdHome aria-hidden="true" />}
+        icon_2={<MdCalendarMonth aria-hidden="true" />}
+        icon_3={<MdLibraryBooks aria-hidden="true" />}
+        icon_4={<BsBookmarkCheck aria-hidden="true" />}
         label_1={tNavbar("common:home")}
         label_2={tNavbar("eventsAndVisits")}
         label_3={tNavbar("featuredBooks")}

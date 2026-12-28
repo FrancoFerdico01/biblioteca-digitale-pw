@@ -1,4 +1,3 @@
-
 import type { InfoTableProps } from "../../types/interface";
 import "./infoTable.css";
 

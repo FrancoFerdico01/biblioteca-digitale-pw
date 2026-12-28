@@ -1,21 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import CustomButton from "../customButton/CustomButton";
+import useModalAccessibility from "../modal/useModalAccessibility";
+import type { ReviewModalProps } from "../../types/interface";
 import { FaRegStar, FaStar } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
-import CustomButton from "../customButton/CustomButton";
 import "./reviewModal.css";
 
 const MAX_RATING = 5;
 const MAX_COMMENT_LENGTH = 1000;
-
-interface ReviewModalProps {
-  title: string;
-  subject: string;
-  initialRating?: number;
-  initialComment?: string;
-  submitting: boolean;
-  onClose: () => void;
-  onSubmit: (rating: number, comment: string) => void;
-}
 
 const ReviewModal = ({
   title,
@@ -27,31 +19,59 @@ const ReviewModal = ({
   onSubmit,
 }: ReviewModalProps) => {
   const { t } = useTranslation("activities");
+  const subjectId = useId();
+  const { dialogId, dialogRef } = useModalAccessibility(() => {
+    if (!submitting) onClose();
+  });
   const [rating, setRating] = useState(initialRating);
   const [comment, setComment] = useState(initialComment);
   const [error, setError] = useState("");
+  const [errorField, setErrorField] = useState<"rating" | "comment" | null>(
+    null,
+  );
 
   const handleSubmit = () => {
+    if (submitting) return;
     if (rating === 0) {
       setError(t("reviewRatingRequired"));
+      setErrorField("rating");
       return;
     }
     if (comment.trim() === "") {
       setError(t("reviewCommentRequired"));
+      setErrorField("comment");
       return;
     }
     setError("");
+    setErrorField(null);
     onSubmit(rating, comment.trim());
   };
 
   return (
     <div className="modal" onClick={() => !submitting && onClose()}>
-      <div className="modal-content review-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="modal-content review-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={dialogId}
+        aria-describedby={subjectId}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-text">
-          <h2>{title}</h2>
-          <p>{subject}</p>
+          <h2 id={dialogId}>{title}</h2>
+          <p id={subjectId}>{subject}</p>
         </div>
-        <div className="review-modal-rating" role="group" aria-label={t("reviewRatingLabel")}>
+        <div
+          className="review-modal-rating"
+          role="group"
+          aria-label={t("reviewRatingLabel")}
+          aria-invalid={errorField === "rating" ? true : undefined}
+          aria-describedby={
+            errorField === "rating" ? `${dialogId}-error` : undefined
+          }
+        >
           {Array.from({ length: MAX_RATING }, (_, index) => {
             const value = index + 1;
             const filled = value <= rating;
@@ -62,9 +82,17 @@ const ReviewModal = ({
                 className="review-modal-star"
                 aria-label={t("reviewStarLabel", { count: value })}
                 aria-pressed={rating === value}
-                onClick={() => setRating(value)}
+                onClick={() => {
+                  setRating(value);
+                  setError("");
+                  setErrorField(null);
+                }}
               >
-                {filled ? <FaStar aria-hidden="true" /> : <FaRegStar aria-hidden="true" />}
+                {filled ? (
+                  <FaStar aria-hidden="true" />
+                ) : (
+                  <FaRegStar aria-hidden="true" />
+                )}
               </button>
             );
           })}
@@ -76,15 +104,35 @@ const ReviewModal = ({
             value={comment}
             maxLength={MAX_COMMENT_LENGTH}
             rows={4}
-            onChange={(e) => setComment(e.target.value)}
+            aria-invalid={errorField === "comment" ? true : undefined}
+            aria-describedby={
+              errorField === "comment" ? `${dialogId}-error` : undefined
+            }
+            onChange={(e) => {
+              setComment(e.target.value);
+              setError("");
+              setErrorField(null);
+            }}
           />
         </label>
-        {error && <p className="review-modal-error">{error}</p>}
+        {error && (
+          <p
+            id={`${dialogId}-error`}
+            className="review-modal-error"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
         <div className="modal-confirm-actions">
           <CustomButton type="button" onClick={onClose} disabled={submitting}>
             {t("reviewCancel")}
           </CustomButton>
-          <CustomButton type="button" onClick={handleSubmit} disabled={submitting}>
+          <CustomButton
+            type="button"
+            onClick={handleSubmit}
+            disabled={submitting}
+          >
             {t("reviewSave")}
           </CustomButton>
         </div>

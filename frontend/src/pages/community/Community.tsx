@@ -1,32 +1,27 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import Filter from "../../components/filter/Filter";
-import InfoTable from "../../components/infoTable/InfoTable";
 import Loader from "../../components/loader/Loader";
 import Modal from "../../components/modal/Modal";
 import Toast from "../../components/toast/Toast";
-import { FaUsers } from "react-icons/fa";
-import { FaTrashCan } from "react-icons/fa6";
-import { useCallback, useEffect, useState } from "react";
 import { deleteUser, getUsers, type User } from "../../services/api";
+import { FaUsers } from "react-icons/fa";
 import { getErrorMessage } from "../../i18n/errorMessage";
 import { useTranslation } from "react-i18next";
+import type { CommunityToastState } from "../../types/types";
+import CommunityUsersTable from "./CommunityUsersTable";
 import "./community.css";
 
-// Un utente è inattivo se non accede da più di 30 giorni
-const INACTIVE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
-
-const isActive = (user: User) =>
-  Date.now() - new Date(user.last_login ?? user.created_at).getTime() <= INACTIVE_AFTER_MS;
-
 const Community = () => {
-  const { t, i18n } = useTranslation("community");
-  const dateLocale = i18n.resolvedLanguage === "en" ? "en-GB" : "it-IT";
+  const { t } = useTranslation("community");
   const [users, setUsers] = useState<User[]>([]);
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState<Error | "unexpected" | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
+  const [toast, setToast] = useState<CommunityToastState | null>(null);
+  const mounted = useRef(false);
+  const deletingRef = useRef(false);
   const closeToast = useCallback(() => setToast(null), []);
 
   const term = searchTerm.trim().toLowerCase();
@@ -39,38 +34,64 @@ const Community = () => {
   });
 
   useEffect(() => {
+    let active = true;
+    mounted.current = true;
     getUsers()
-      .then(setUsers)
-      .catch((err: Error) => setError(err))
-      .finally(() => setLoading(false));
+      .then((result) => {
+        if (active) setUsers(result);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err : "unexpected");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      mounted.current = false;
+    };
   }, []);
 
   const confirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deletingRef.current) return;
     const { id } = deleteTarget;
+    deletingRef.current = true;
     setDeleting(true);
     try {
       await deleteUser(id);
+      if (!mounted.current) return;
       setUsers((current) => current.filter((user) => user.id !== id));
       setToast({ id: Date.now(), type: "success", text: t("deleteSuccess") });
     } catch (err) {
-      setToast({ id: Date.now(), type: "error", text: getErrorMessage(err as Error) });
+      if (!mounted.current) return;
+      setToast({
+        id: Date.now(),
+        type: "error",
+        text: err instanceof Error ? getErrorMessage(err) : t("unexpectedError"),
+      });
     } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
+      deletingRef.current = false;
+      if (mounted.current) {
+        setDeleting(false);
+        setDeleteTarget(null);
+      }
     }
   };
 
   return (
     <div className="community">
       <h1 className="community-title">
-        <span className="community-icon"><FaUsers /></span>
+        <span className="community-icon"><FaUsers aria-hidden="true" /></span>
         {t("title")}
-        </h1>
+      </h1>
       <p className="community-description">{t("description")}</p>
       <div>
         {loading && <Loader label={t("loading")} />}
-        {error && <p>{t("loadError", { error: getErrorMessage(error) })}</p>}
+        {error && (
+          <p role="alert">
+            {t("loadError", { error: error === "unexpected" ? t("unexpectedError") : getErrorMessage(error) })}
+          </p>
+        )}
         {!loading && !error && (
           <>
             <div className="community-search">
@@ -86,35 +107,11 @@ const Community = () => {
                 {t("inactiveLegend")}
               </span>
             </div>
-          <InfoTable
-            caption={t("users", { number: users.length })}
-            headers={[t("id"), t("name"), t("email"), t("phone"), t("registeredSince"), t("status"), t("actions")]}
-            rows={visibleUsers.map((user, index) => {
-              const name = `${user.first_name} ${user.last_name}`;
-              const active = isActive(user);
-              const statusLabel = active ? t("active") : t("inactive");
-              return [
-                index + 1,
-                name,
-                user.email,
-                user.phone ?? "-",
-                new Date(user.created_at).toLocaleDateString(dateLocale),
-                <span className={`community-status ${active ? "community-status--active" : "community-status--inactive"}`}>
-                  <span className="community-status-dot" aria-hidden="true" />
-                  {statusLabel}
-                </span>,
-                <button
-                  type="button"
-                  className="community-delete-button"
-                  aria-label={t("deleteAction", { name })}
-                  title={t("deleteAction", { name })}
-                  onClick={() => setDeleteTarget(user)}
-                >
-                  <FaTrashCan aria-hidden="true" />
-                </button>,
-              ];
-            })}
-          />
+            <CommunityUsersTable
+              users={visibleUsers}
+              totalUsers={users.length}
+              onDelete={setDeleteTarget}
+            />
           </>
         )}
       </div>

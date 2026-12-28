@@ -21,19 +21,25 @@ const Reviews = ({ reviews }: ReviewsProps) => {
         <ul className="reviews-list">
           {reviews.map((review) => (
             <li key={review.id} className="reviews-card">
-              <div className="reviews-stars" role="img" aria-label={t("ratingLabel", { count: review.rating })}>
+              <div
+                className="reviews-stars"
+                role="img"
+                aria-label={t("ratingLabel", { count: review.rating })}
+              >
                 {Array.from({ length: MAX_RATING }, (_, index) =>
                   index < review.rating ? (
                     <FaStar key={index} aria-hidden="true" />
                   ) : (
                     <FaRegStar key={index} aria-hidden="true" />
-                  )
+                  ),
                 )}
               </div>
               <p className="reviews-comment">{review.comment}</p>
               <div className="reviews-meta">
                 <span className="reviews-author">{review.author}</span>
-                <span className="reviews-subject">{review.subject ?? t("siteFeedback")}</span>
+                <span className="reviews-subject">
+                  {review.subject ?? t("siteFeedback")}
+                </span>
                 <time dateTime={review.created_at}>
                   {new Date(review.created_at).toLocaleDateString(dateLocale)}
                 </time>

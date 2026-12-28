@@ -27,7 +27,7 @@ def _to_out(db: Session, review: Review) -> ReviewOut:
         kind=review.kind,
         target_id=review.target_id,
         target_title=target_title,
-        author_name=f"{review.user.first_name} {review.user.last_name}",
+        author_name=f"{review.user.first_name} {review.user.last_name}" if review.user else "Autore non disponibile",
         rating=review.rating,
         comment=review.comment,
         status=review.status,
@@ -84,7 +84,7 @@ def my_reviews(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Recensioni dell'utente loggato, in qualsiasi stato di moderazione."""
+    """Recensioni dell'utente loggato, in qualsiasi stato di approvazione."""
     stmt = select(Review).where(Review.user_id == current_user.id).order_by(Review.created_at.desc())
     return [_to_out(db, review) for review in db.scalars(stmt).all()]
 

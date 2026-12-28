@@ -1,91 +1,158 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import Card from "../../components/card/Card";
 import Filter from "../../components/filter/Filter";
 import Wrapper from "../../components/wrapper/Wrapper";
-import { ApiError, cancelEventBooking, getActiveBookings, getImageUrl, deleteEvent, getEvents, type EventBookingItem, type EventItem } from "../../services/api";
+import Loader from "../../components/loader/Loader";
+import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
 import Toast from "../../components/toast/Toast";
 import Modal from "../../components/modal/Modal";
-import InfoTable from "../../components/infoTable/InfoTable";
-import type { FilterCategory } from "../../types/types";
-import { useCallback, useEffect, useState } from "react";
-import "./events.css";
+import EventBookings from "./EventBookings";
+import {
+  ApiError,
+  cancelEventBooking,
+  getActiveBookings,
+  getImageUrl,
+  deleteEvent,
+  getEvents,
+  type EventBookingItem,
+  type EventItem,
+} from "../../services/api";
+import type { EventsToastState, FilterCategory } from "../../types/types";
 import { MdCalendarMonth } from "react-icons/md";
-import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
-import { FaCirclePlus, FaTrashCan } from "react-icons/fa6";
+import { FaCirclePlus } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
 import { getErrorMessage } from "../../i18n/errorMessage";
-import Loader from "../../components/loader/Loader";
-
-const formatDate = (value: string, locale: string) =>
-  new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString(locale);
+import "./events.css";
 
 const Events = () => {
-  const { t, i18n } = useTranslation("events");
-  const dateLocale = i18n.resolvedLanguage === "en" ? "en-GB" : "it-IT";
+  const { t } = useTranslation("events");
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState<FilterCategory>("all");
   const [bookings, setBookings] = useState<EventBookingItem[]>([]);
-  const [bookingTarget, setBookingTarget] = useState<EventBookingItem | null>(null);
+  const [bookingsLoaded, setBookingsLoaded] = useState(false);
+  const [bookingsError, setBookingsError] = useState<Error | null>(null);
+  const [bookingTarget, setBookingTarget] = useState<EventBookingItem | null>(
+    null,
+  );
   const [cancellingBooking, setCancellingBooking] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const mounted = useRef(false);
+  const eventsRequest = useRef(0);
+  const bookingsRequest = useRef(0);
+  const cancellingRef = useRef(false);
+  const deletingRef = useRef(false);
 
   const loadEvents = useCallback(() => {
+    if (!mounted.current) return;
+    const request = ++eventsRequest.current;
+    setError(null);
     getEvents()
-      .then(setEvents)
-      .catch((err: Error) => setError(err))
-      .finally(() => setLoaded(true));
+      .then((result) => {
+        if (mounted.current && request === eventsRequest.current) setEvents(result);
+      })
+      .catch((err: unknown) => {
+        if (mounted.current && request === eventsRequest.current) {
+          setError(err instanceof Error ? err : new Error(String(err)));
+        }
+      })
+      .finally(() => {
+        if (mounted.current && request === eventsRequest.current) setLoaded(true);
+      });
   }, []);
 
   const loadBookings = useCallback(() => {
-    // GET /events/bookings richiede un admin lato backend.
+    if (!mounted.current) return;
+    const request = ++bookingsRequest.current;
+    setBookingsError(null);
     getActiveBookings()
-      .then(setBookings)
-      .catch(() => setBookings([]));
+      .then((result) => {
+        if (mounted.current && request === bookingsRequest.current) setBookings(result);
+      })
+      .catch((err: unknown) => {
+        if (mounted.current && request === bookingsRequest.current) {
+          setBookingsError(err instanceof Error ? err : new Error(String(err)));
+        }
+      })
+      .finally(() => {
+        if (mounted.current && request === bookingsRequest.current) setBookingsLoaded(true);
+      });
   }, []);
 
   useEffect(() => {
+    mounted.current = true;
     loadEvents();
     loadBookings();
+    return () => {
+      mounted.current = false;
+      // Ignora le risposte delle richieste precedenti o della pagina smontata.
+      eventsRequest.current++;
+      bookingsRequest.current++;
+    };
   }, [loadEvents, loadBookings]);
 
-  const [toast, setToast] = useState<
-    | { id: number; type: "success"; key: "deleteSuccess" | "bookingCancelSuccess" }
-    | { id: number; type: "error"; error: ApiError }
-    | { id: number; type: "error"; key: "unexpectedError" }
-    | null
-  >(null);
+  const [toast, setToast] = useState<EventsToastState | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
 
   const confirmCancelBooking = async () => {
-    if (!bookingTarget) return;
+    if (!bookingTarget || cancellingRef.current) return;
+    cancellingRef.current = true;
     setCancellingBooking(true);
     try {
       await cancelEventBooking(bookingTarget.id);
+      if (!mounted.current) return;
+      setBookings((current) => current.filter((booking) => booking.id !== bookingTarget.id));
       loadBookings();
       // Annullando la prenotazione i posti tornano disponibili
       loadEvents();
-      setToast({ id: Date.now(), type: "success", key: "bookingCancelSuccess" });
+      setToast({
+        id: Date.now(),
+        type: "success",
+        key: "bookingCancelSuccess",
+      });
     } catch (err) {
-      setToast(err instanceof ApiError
-        ? { id: Date.now(), type: "error", error: err }
-        : { id: Date.now(), type: "error", key: "unexpectedError" });
+      if (!mounted.current) return;
+      setToast(
+        err instanceof ApiError
+          ? { id: Date.now(), type: "error", error: err }
+          : { id: Date.now(), type: "error", key: "unexpectedError" },
+      );
     } finally {
-      setCancellingBooking(false);
-      setBookingTarget(null);
+      cancellingRef.current = false;
+      if (mounted.current) {
+        setCancellingBooking(false);
+        setBookingTarget(null);
+      }
     }
   };
 
-  const handleDelete = async (event: EventItem) => {
-    if (!window.confirm(t("deleteConfirm", { title: event.title }))) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget || deletingRef.current) return;
+    const event = deleteTarget;
+    deletingRef.current = true;
+    setDeleting(true);
     try {
       await deleteEvent(event.id);
+      if (!mounted.current) return;
+      setEvents((current) => current.filter((item) => item.id !== event.id));
       loadEvents();
       setToast({ id: Date.now(), type: "success", key: "deleteSuccess" });
     } catch (err) {
-      setToast(err instanceof ApiError
-        ? { id: Date.now(), type: "error", error: err }
-        : { id: Date.now(), type: "error", key: "unexpectedError" });
+      if (!mounted.current) return;
+      setToast(
+        err instanceof ApiError
+          ? { id: Date.now(), type: "error", error: err }
+          : { id: Date.now(), type: "error", key: "unexpectedError" },
+      );
+    } finally {
+      deletingRef.current = false;
+      if (mounted.current) {
+        setDeleting(false);
+        setDeleteTarget(null);
+      }
     }
   };
 
@@ -97,7 +164,12 @@ const Events = () => {
   const visibleEvents =
     category !== "books"
       ? events.filter((event) =>
-          matchesTerm(term, event.title, event.description ?? "", event.location),
+          matchesTerm(
+            term,
+            event.title,
+            event.description ?? "",
+            event.location,
+          ),
         )
       : [];
   return (
@@ -108,10 +180,12 @@ const Events = () => {
         </span>
         {t("title")}
       </h1>
-      <p className="events-description">
-        {t("description")}
-      </p>
-      {error && <p className="events-description">{t("loadError", { error: getErrorMessage(error) })}</p>}
+      <p className="events-description">{t("description")}</p>
+      {error && (
+        <p className="events-description" role="alert">
+          {t("loadError", { error: getErrorMessage(error) })}
+        </p>
+      )}
       <div className="events-list">
         <Filter
           category={category}
@@ -133,7 +207,7 @@ const Events = () => {
                 available_places={event.available_seats}
                 location={event.location}
                 date={event.event_date}
-                onDelete={() => handleDelete(event)}
+                onDelete={() => setDeleteTarget(event)}
               />
             )}
           />
@@ -142,41 +216,23 @@ const Events = () => {
       <div className="events-bookings">
         <h2 className="events-title">{t("bookingsTitle")}</h2>
         <p className="events-description">{t("bookingsDescription")}</p>
-        {bookings.length === 0 ? (
-          <p className="events-description">{t("noBookings")}</p>
-        ) : (
-          <InfoTable
-            caption={t("bookingsTitle")}
-            headers={[t("eventColumn"), t("userColumn"), t("eventDate"), t("seats"), t("bookedOn"), t("actions")]}
-            rows={bookings.map((booking) => {
-              const name = `${booking.user.first_name} ${booking.user.last_name}`;
-              return [
-                booking.event.title,
-                name,
-                formatDate(booking.event.event_date, dateLocale),
-                booking.seats,
-                new Date(booking.created_at).toLocaleDateString(dateLocale),
-                <button
-                  type="button"
-                  className="events-booking-cancel"
-                  aria-label={t("cancelBookingAction", { title: booking.event.title })}
-                  title={t("cancelBookingAction", { title: booking.event.title })}
-                  onClick={() => setBookingTarget(booking)}
-                >
-                  <FaTrashCan aria-hidden="true" />
-                </button>,
-              ];
-            })}
-          />
+        {!bookingsLoaded && !bookingsError && <Loader />}
+        {bookingsError && (
+          <p className="events-description" role="alert">
+            {t("bookingsLoadError", { error: getErrorMessage(bookingsError) })}
+          </p>
+        )}
+        {bookingsLoaded && !bookingsError && (
+          <EventBookings bookings={bookings} onCancel={setBookingTarget} />
         )}
       </div>
       <div className="events-new">
-       <h1 className="events-title">
-        <span className="events-icon">
-          <FaCirclePlus />
-        </span>
-        {t("addEvent")}
-      </h1>
+        <h2 className="events-title">
+          <span className="events-icon">
+            <FaCirclePlus />
+          </span>
+          {t("addEvent")}
+        </h2>
         <p className="events-description">{t("addDescription")}</p>
         <ActionAdmin
           kind="event"
@@ -185,11 +241,26 @@ const Events = () => {
           onPublished={loadEvents}
         />
       </div>
+      {deleteTarget && (
+        <Modal
+          onClose={() => {
+            if (!deletingRef.current) setDeleteTarget(null);
+          }}
+          title={t("deleteTitle")}
+          paragraph={t("deleteConfirm", { title: deleteTarget.title })}
+          onConfirm={confirmDelete}
+          confirmLabel={t("deleteAction")}
+          confirmDisabled={deleting}
+        />
+      )}
       {bookingTarget && (
         <Modal
           onClose={() => !cancellingBooking && setBookingTarget(null)}
           title={t("cancelBookingTitle")}
-          paragraph={t("cancelBookingQuestion", { title: bookingTarget.event.title, name: `${bookingTarget.user.first_name} ${bookingTarget.user.last_name}` })}
+          paragraph={t("cancelBookingQuestion", {
+            title: bookingTarget.event.title,
+            name: `${bookingTarget.user.first_name} ${bookingTarget.user.last_name}`,
+          })}
           onConfirm={confirmCancelBooking}
           confirmLabel={t("confirmCancelBooking")}
           confirmDisabled={cancellingBooking}

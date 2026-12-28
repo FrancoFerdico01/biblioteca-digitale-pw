@@ -107,6 +107,19 @@ class ReviewTest(unittest.TestCase):
             self.assertEqual(list_public_reviews(db=db), [])
             self.assertEqual(db.scalar(select(func.count(Review.id))), 0)
 
+    def test_approved_review_with_missing_author_remains_visible(self):
+        review = self._create(self.reader_id, "site", None)
+        with self.sessions() as db:
+            approve_review(review.id, db=db, _admin=self._user(db, self.admin_id))
+            db.delete(self._user(db, self.reader_id))
+            db.commit()
+        with self.sessions() as db:
+            public = list_public_reviews(db=db)
+            approved = approved_reviews(db=db, _admin=self._user(db, self.admin_id))
+            self.assertEqual(len(public), 1)
+            self.assertEqual(public[0].author_name, "Autore non disponibile")
+            self.assertEqual(approved[0].author_name, "Autore non disponibile")
+
     def test_past_event_with_bookings_is_kept_but_hidden_and_unbookable(self):
         with self.sessions() as db:
             purge_expired_events(db=db)

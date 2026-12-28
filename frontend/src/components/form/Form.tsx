@@ -1,10 +1,9 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Brand from "../brand/Brand";
 import InputCustom from "../inputCustom/InputCustom";
 import CustomButton from "../customButton/CustomButton";
-import "./form.css";
-import type { FormProps } from "../../types/interface";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import RegisterFields from "./RegisterFields";
+import Toast from "../toast/Toast";
 import {
   ApiError,
   getMe,
@@ -12,10 +11,12 @@ import {
   register,
   type RegisterData,
 } from "../../services/api";
+import type { FormProps, RegistrationErrors } from "../../types/interface";
+import { validateRegistration } from "./registrationValidation";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getErrorMessage } from "../../i18n/errorMessage";
-import { validateRegistration, type RegistrationErrors } from "./registrationValidation";
-import Toast from "../toast/Toast";
+import "./form.css";
 
 const Form = ({ headerText, buttonText, linkText }: FormProps) => {
   const { t } = useTranslation("form");
@@ -24,7 +25,11 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
   const [error, setError] = useState<ApiError | "unexpected" | null>(null);
   const [fieldErrors, setFieldErrors] = useState<RegistrationErrors>({});
   const [sending, setSending] = useState(false);
-  const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
+  const [toast, setToast] = useState<{
+    id: number;
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   // Dopo la registrazione il pulsante resta disattivato finché non si cambia pagina
   const [sent, setSent] = useState(false);
 
@@ -75,14 +80,23 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
         form.reset();
         setFieldErrors({});
         setSent(true);
-        setToast({ id: Date.now(), type: "success", text: t("verificationSent", { email }) });
+        setToast({
+          id: Date.now(),
+          type: "success",
+          text: t("verificationSent", { email }),
+        });
         return;
       }
       await login(email, password);
       const me = await getMe();
       navigate(me.is_admin ? "/dashboard" : "/");
     } catch (err) {
-      if (isRegister && err instanceof ApiError && err.status === 409 && err.message === "Email già registrata") {
+      if (
+        isRegister &&
+        err instanceof ApiError &&
+        err.status === 409 &&
+        err.message === "Email già registrata"
+      ) {
         setFieldErrors({ email: "emailTaken" });
         const field = form.elements.namedItem("email");
         if (field instanceof HTMLElement) field.focus();
@@ -103,7 +117,11 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
   };
 
   return (
-    <form className="form" noValidate={isRegister} onSubmit={isLogin || isRegister ? handleSubmit : undefined}>
+    <form
+      className="form"
+      noValidate={isRegister}
+      onSubmit={isLogin || isRegister ? handleSubmit : undefined}
+    >
       <div className="form-header">
         <Brand />
         <p className="form-header-text">{headerText}</p>
@@ -120,60 +138,42 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
           </>
         )}
         {isRegister && (
-          <>
-            <div>
-              <InputCustom
-                type="text" name="first_name" required label={t("firstName")}
-                autoComplete="given-name" error={fieldErrors.first_name && t(fieldErrors.first_name)}
-                onChange={() => clearFieldError("first_name")}
-              />
-            </div>
-            <div>
-              <InputCustom
-                type="text" name="last_name" required label={t("lastName")}
-                autoComplete="family-name" error={fieldErrors.last_name && t(fieldErrors.last_name)}
-                onChange={() => clearFieldError("last_name")}
-              />
-            </div>
-            <div>
-              <InputCustom
-                type="email" required label={t("email")} autoComplete="email"
-                error={fieldErrors.email && t(fieldErrors.email)} onChange={() => clearFieldError("email")}
-              />
-            </div>
-            <div>
-              <InputCustom
-                type="tel" name="phone" required label={t("phone")} autoComplete="tel"
-                error={fieldErrors.phone && t(fieldErrors.phone)} onChange={() => clearFieldError("phone")}
-              />
-            </div>
-            <div>
-              <InputCustom
-                type="password" required label={t("password")} autoComplete="new-password"
-                error={fieldErrors.password && t(fieldErrors.password)} onChange={() => clearFieldError("password")}
-              />
-            </div>
-          </>
+          <RegisterFields
+            errors={fieldErrors}
+            onFieldChange={clearFieldError}
+          />
         )}
       </div>
-      {error && <p style={{ color: "red" }}>{error === "unexpected" ? t("unexpectedError") : getErrorMessage(error)}</p>}
-      <CustomButton type="submit" disabled={sending || sent}>{buttonText}</CustomButton>
-      {isLogin ? (
+      {error && (
+        <p role="alert" style={{ color: "red" }}>
+          {error === "unexpected"
+            ? t("unexpectedError")
+            : getErrorMessage(error)}
+        </p>
+      )}
+      <CustomButton type="submit" disabled={sending || sent}>
+        {buttonText}
+      </CustomButton>
+      {isLogin && (
         <div className="form-links">
           <Link className="form-link" to="/register">
             {t("noAccount")}
           </Link>
-          <Link className="form-link" to="/forgot-password">
-            {linkText}
-          </Link>
+          {linkText && (
+            <Link className="form-link" to="/forgot-password">
+              {linkText}
+            </Link>
+          )}
         </div>
-      ) : (
-        <a className="form-link" href="">
-          {linkText}
-        </a>
       )}
       {toast && (
-        <Toast key={toast.id} message={toast.text} type={toast.type} duration={6000} onClose={closeToast} />
+        <Toast
+          key={toast.id}
+          message={toast.text}
+          type={toast.type}
+          duration={6000}
+          onClose={closeToast}
+        />
       )}
     </form>
   );

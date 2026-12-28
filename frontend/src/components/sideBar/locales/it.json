@@ -5,5 +5,8 @@
   "community": "Community",
   "reviews": "Recensioni",
   "logout": "Logout",
-  "admin": "ADMIN"
+  "admin": "ADMIN",
+  "adminNavigation": "Navigazione amministratore",
+  "accessCheckFailed": "Impossibile verificare l'accesso amministratore.",
+  "retry": "Riprova"
 }

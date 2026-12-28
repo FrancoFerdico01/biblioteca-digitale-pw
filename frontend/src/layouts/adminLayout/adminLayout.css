@@ -2,6 +2,17 @@
   margin-left: 0;
 }
 
+.admin-layout-error {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+}
+
+.admin-layout-error p {
+  color: #b91c1c;
+}
+
 @media (min-width: 970px) {
   .admin-layout-main {
     margin-left: 250px;

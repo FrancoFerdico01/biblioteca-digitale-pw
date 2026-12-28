@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
-from app.models import Book, Loan, User
+from app.models import Book, Loan, Review, User
 from app.routers.users import delete_user
 
 
@@ -41,6 +41,19 @@ class UserDeletionTest(unittest.TestCase):
         with self.sessions() as db:
             self.assertIsNotNone(db.get(User, self.borrower_id))
             self.assertIsNotNone(db.scalar(select(Loan.id)))
+
+    def test_cannot_delete_user_with_review(self):
+        with self.sessions() as db:
+            db.add(Review(user_id=self.free_id, kind="site", rating=5, comment="Ottimo", status="approved"))
+            db.commit()
+        with self.sessions() as db:
+            with self.assertRaises(HTTPException) as ctx:
+                delete_user(self.free_id, db=db, _admin=None)
+            self.assertEqual(ctx.exception.status_code, 409)
+            self.assertIn("recensioni", ctx.exception.detail)
+        with self.sessions() as db:
+            self.assertIsNotNone(db.get(User, self.free_id))
+            self.assertIsNotNone(db.scalar(select(Review.id)))
 
     def test_cannot_delete_admin_account(self):
         with self.sessions() as db:

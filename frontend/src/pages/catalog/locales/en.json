@@ -1,5 +1,7 @@
 {
   "deleteConfirm": "Delete the book \"{{title}}\"?",
+  "deleteTitle": "Delete the book?",
+  "deleteAction": "Delete",
   "deleteSuccess": "Book deleted successfully!",
   "unexpectedError": "Unexpected error",
   "title": "Our Catalog",
@@ -13,6 +15,7 @@
   "publishDescription": "Fill in the required fields to publish a new book.",
   "loansTitle": "Books on loan",
   "loansDescription": "Books currently on loan and who they were lent to.",
+  "loansLoadError": "Unable to load loans: {{error}}",
   "noLoans": "No books are on loan right now.",
   "bookColumn": "Book",
   "userColumn": "User",

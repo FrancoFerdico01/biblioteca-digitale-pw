@@ -1,5 +1,7 @@
 {
   "deleteConfirm": "Eliminare il libro \"{{title}}\"?",
+  "deleteTitle": "Eliminare il libro?",
+  "deleteAction": "Elimina",
   "deleteSuccess": "Libro eliminato con successo!",
   "unexpectedError": "Errore imprevisto",
   "title": "Il nostro Catalogo",
@@ -13,6 +15,7 @@
   "publishDescription": "Compila i campi richiesti per pubblicare un nuovo libro.",
   "loansTitle": "Libri in prestito",
   "loansDescription": "Libri attualmente in prestito e a chi sono stati affidati.",
+  "loansLoadError": "Impossibile caricare i prestiti: {{error}}",
   "noLoans": "Nessun libro in prestito al momento.",
   "bookColumn": "Libro",
   "userColumn": "Utente",

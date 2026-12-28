@@ -5,5 +5,8 @@
   "community": "Community",
   "reviews": "Reviews",
   "logout": "Log out",
-  "admin": "ADMIN"
+  "admin": "ADMIN",
+  "adminNavigation": "Admin navigation",
+  "accessCheckFailed": "Unable to verify administrator access.",
+  "retry": "Retry"
 }

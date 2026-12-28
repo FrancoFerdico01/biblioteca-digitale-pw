@@ -80,6 +80,11 @@
   cursor: pointer;
 }
 
+.navbar-user-button:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 3px;
+}
+
 .navbar-user-menu {
   position: absolute;
   right: 0;

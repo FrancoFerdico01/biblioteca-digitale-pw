@@ -1,18 +1,21 @@
 import { useState } from "react";
+import FilterCategories from "./FilterCategories";
 import { IoClose, IoSearchOutline } from "react-icons/io5";
-import type { FilterCategory } from "../../types/types";
 import type { FilterProps } from "../../types/interface";
-import {useLocation} from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import "./filter.css";
 
-const categories: FilterCategory[] = ["all", "events", "books"];
-
-const Filter = ({ category, onCategoryChange, onSearch, placeholder }: FilterProps) => {
+const Filter = ({
+  category,
+  onCategoryChange,
+  onSearch,
+  placeholder,
+}: FilterProps) => {
   const { t } = useTranslation("filter");
   const [inputValue, setInputValue] = useState("");
-
   const location = useLocation();
+  const searchLabel = placeholder ?? t("placeholder");
 
   const handleChange = (value: string) => {
     setInputValue(value);
@@ -26,7 +29,8 @@ const Filter = ({ category, onCategoryChange, onSearch, placeholder }: FilterPro
           <input
             className="filter-input"
             type="text"
-            placeholder={placeholder ?? t("placeholder")}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
             value={inputValue}
             onChange={(e) => handleChange(e.target.value)}
           />
@@ -46,24 +50,12 @@ const Filter = ({ category, onCategoryChange, onSearch, placeholder }: FilterPro
           )}
         </div>
       </div>
-      {location.pathname === "/" && onCategoryChange ? (
-         <div className="filter-buttons">
-        {categories.map((value) => (
-          <button
-            key={value}
-            type="button"
-            className={`filter-button-list${category === value ? " filter-button-list--active" : ""}`}
-            aria-pressed={category === value}
-            onClick={() => onCategoryChange(value)}
-          >
-            {t(value)}
-          </button>
-        ))}
-      </div>
-      ) : (
-        null
+      {location.pathname === "/" && onCategoryChange && (
+        <FilterCategories
+          category={category}
+          onCategoryChange={onCategoryChange}
+        />
       )}
-     
     </div>
   );
 };

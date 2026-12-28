@@ -19,7 +19,7 @@ const InputCustom = ({
   const [passwordVisible, setPasswordVisible] = useState(false);
   const fieldName = name ?? type;
   const uniqueId = useId();
-  const inputId = type === "password" ? `${fieldName}-${uniqueId}` : fieldName;
+  const inputId = `${fieldName}-${uniqueId}`;
   const input = (
     <input
       placeholder={label}

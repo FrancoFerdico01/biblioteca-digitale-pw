@@ -3,6 +3,7 @@
   "description": "Qui puoi vedere tutti gli utenti registrati.",
   "loading": "Caricamento utenti...",
   "loadError": "Impossibile caricare gli utenti: {{error}}",
+  "unexpectedError": "Errore imprevisto",
   "users": "Utenti registrati ({{number}})",
   "searchPlaceholder": "Cerca utenti per nome, email o telefono...",
   "noResults": "Nessun utente trovato.",

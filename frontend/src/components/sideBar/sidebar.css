@@ -32,7 +32,8 @@
   text-decoration: none;
   color: #000;
 }
-.sidebar-item a:hover {
+.sidebar-item a:hover,
+.sidebar-item a.sidebar-item-link--active {
   text-decoration: underline;
 }
 
@@ -79,16 +80,10 @@
     align-items: center;
     gap: 8px;
   }
-  .sidebar-item a:hover {
+  .sidebar-item a:hover,
+  .sidebar-item a:focus-visible,
+  .sidebar-item a.sidebar-item-link--active {
     text-decoration: none;
-    background-color: #007bff;
-    color: white;
-    transition: background-color 0.3s, color 0.3s;
-    border-radius: 4px;
-    width: 100%;
-  }
-
-  .sidebar-item a:focus {
     background-color: #007bff;
     color: white;
     transition: background-color 0.3s, color 0.3s;

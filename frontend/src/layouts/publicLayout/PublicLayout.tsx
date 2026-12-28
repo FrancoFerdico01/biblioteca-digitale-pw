@@ -1,9 +1,9 @@
-import { Outlet } from "react-router-dom";
-import { IoMdHome } from "react-icons/io";
 import Header from "../../components/header/Header";
 import Footer from "../../components/footer/Footer";
 import Navbar from "../../components/navbar/Navbar";
+import { Outlet } from "react-router-dom";
 import BottomLinks from "../../components/bottomLinks/BottomLinks";
+import { IoMdHome } from "react-icons/io";
 import { MdCalendarMonth, MdLibraryBooks } from "react-icons/md";
 import { BsBookmarkCheck } from "react-icons/bs";
 import { useTranslation } from "react-i18next";

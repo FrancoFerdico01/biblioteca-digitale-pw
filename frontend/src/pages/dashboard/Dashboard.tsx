@@ -1,129 +1,196 @@
 import Wrapper from "../../components/wrapper/Wrapper";
 import StatTile from "../../components/statTile/StatTile";
-import "./dashboard.css";
+import Loader from "../../components/loader/Loader";
+import CustomButton from "../../components/customButton/CustomButton";
+import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
+import InfoTable from "../../components/infoTable/InfoTable";
+import {
+  getActiveBookings,
+  getActiveLoans,
+  getApprovedReviews,
+  getBooks,
+  getBookingsCount,
+  getEvents,
+  getPendingReviews,
+  getUsers,
+} from "../../services/api";
 import { FaBook, FaBookOpen, FaCalendarAlt } from "react-icons/fa";
 import { PiBookmarksBold } from "react-icons/pi";
 import { MdOutlineTableChart, MdPeople } from "react-icons/md";
 import { ImStatsBars } from "react-icons/im";
-import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
-import InfoTable from "../../components/infoTable/InfoTable";
 import { IoIosFlash } from "react-icons/io";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MdRateReview, MdPendingActions } from "react-icons/md";
-import { getActiveBookings, getActiveLoans, getApprovedReviews, getBooks, getBookingsCount, getEvents, getPendingReviews, getUsers, type EventBookingItem, type LoanItem } from "../../services/api";
 import { useTranslation } from "react-i18next";
+import { getErrorMessage } from "../../i18n/errorMessage";
+import type { DashboardData } from "../../types/types";
+import "./dashboard.css";
 
 const formatDate = (value: string, locale: string) =>
-  new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString(locale);
+  new Date(
+    value.length === 10 ? `${value}T00:00:00` : value,
+  ).toLocaleDateString(locale);
+
+const EMPTY_DASHBOARD_DATA: DashboardData = {
+  userCount: 0,
+  eventCount: 0,
+  bookingCount: 0,
+  bookCount: 0,
+  activeBookings: [],
+  activeLoans: [],
+  approvedReviewCount: 0,
+  pendingReviewCount: 0,
+};
 
 const Dashboard = () => {
   const { t, i18n } = useTranslation("dashboard");
   const dateLocale = i18n.resolvedLanguage === "en" ? "en-GB" : "it-IT";
-  const [userCount, setUserCount] = useState(0);
-  const [eventCount, setEventCount] = useState(0);
-  const [bookingCount, setBookingCount] = useState(0);
-  const [bookCount, setBookCount] = useState(0);
-  const [activeBookings, setActiveBookings] = useState<EventBookingItem[]>([]);
-  const [activeLoans, setActiveLoans] = useState<LoanItem[]>([]);
-  const [approvedReviewCount, setApprovedReviewCount] = useState(0);
-  const [pendingReviewCount, setPendingReviewCount] = useState(0);
+  const [data, setData] = useState(EMPTY_DASHBOARD_DATA);
+  const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refreshDashboard = useCallback(() => {
+    setError(null);
+    setRefreshKey((key) => key + 1);
+  }, []);
+  const retryDashboard = useCallback(() => {
+    setLoading(true);
+    refreshDashboard();
+  }, [refreshDashboard]);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   useEffect(() => {
-    getApprovedReviews()
-      .then((reviews) => setApprovedReviewCount(reviews.length))
-      .catch(() => setApprovedReviewCount(0));
-  }, []);
+    let active = true;
 
-  useEffect(() => {
-    getPendingReviews()
-      .then((reviews) => setPendingReviewCount(reviews.length))
-      .catch(() => setPendingReviewCount(0));
-  }, []);
+    Promise.all([
+      getActiveBookings(),
+      getActiveLoans(),
+      getApprovedReviews(),
+      getBooks(),
+      getBookingsCount(),
+      getEvents(),
+      getPendingReviews(),
+      getUsers(),
+    ])
+      .then(
+        ([
+          activeBookings,
+          activeLoans,
+          approvedReviews,
+          books,
+          bookings,
+          events,
+          pendingReviews,
+          users,
+        ]) => {
+          if (!active) return;
+          setData({
+            activeBookings,
+            activeLoans,
+            approvedReviewCount: approvedReviews.length,
+            bookCount: books.length,
+            bookingCount: bookings.total,
+            eventCount: events.length,
+            pendingReviewCount: pendingReviews.length,
+            userCount: users.length,
+          });
+          setHasLoaded(true);
+        },
+      )
+      .catch((err: unknown) => {
+        if (active)
+          setError(err instanceof Error ? err : new Error(String(err)));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  useEffect(() => {
-    getActiveBookings()
-      .then(setActiveBookings)
-      .catch(() => setActiveBookings([]));
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
 
-  useEffect(() => {
-    getActiveLoans()
-      .then(setActiveLoans)
-      .catch(() => setActiveLoans([]));
-  }, []);
+  if (loading && !hasLoaded) {
+    return (
+      <div className="dashboard">
+        <h1 className="dashboard-user">{t("greeting")}</h1>
+        <Loader label={t("loading")} />
+      </div>
+    );
+  }
 
-  useEffect(() => {
-    getUsers()
-      .then((users) => setUserCount(users.length))
-      .catch(() => setUserCount(0));
-  }, []);
-
-  useEffect(() => {
-    getBooks()
-      .then((books) => setBookCount(books.length))
-      .catch(() => setBookCount(0));
-  }, []);
-
-  useEffect(() => {
-    getEvents()
-      .then((events) => setEventCount(events.length))
-      .catch(() => setEventCount(0));
-  }, []);
-
-  useEffect(() => {
-    getBookingsCount()
-      .then((data) => setBookingCount(data.total))
-      .catch(() => setBookingCount(0));
-  }, []);
+  if (error && !hasLoaded) {
+    return (
+      <div className="dashboard">
+        <h1 className="dashboard-user">{t("greeting")}</h1>
+        <div className="dashboard-error">
+          <p role="alert">
+            {t("loadError", { error: getErrorMessage(error) })}
+          </p>
+          <CustomButton type="button" onClick={retryDashboard}>
+            {t("retry")}
+          </CustomButton>
+        </div>
+      </div>
+    );
+  }
 
   const statItems = [
     {
       id: 1,
       title: t("loanedBooks"),
-      value: activeLoans.length,
-      description: t("loanedBooksDescription", { number: activeLoans.length }),
+      value: data.activeLoans.length,
+      description: t("loanedBooksDescription", {
+        number: data.activeLoans.length,
+      }),
       icon: <FaBook />,
     },
     {
       id: 2,
       title: t("catalogBooks"),
-      value: bookCount,
-      description: t("catalogBooksDescription", { number: bookCount }),
+      value: data.bookCount,
+      description: t("catalogBooksDescription", { number: data.bookCount }),
       icon: <FaBookOpen />,
     },
     {
       id: 3,
       title: t("bookings"),
-      value: bookingCount,
-      description: t("bookingsDescription", { number: bookingCount }),
+      value: data.bookingCount,
+      description: t("bookingsDescription", { number: data.bookingCount }),
       icon: <PiBookmarksBold />,
     },
     {
       id: 4,
       title: t("registeredUsers"),
-      value: userCount,
-      description: t("registeredUsersDescription", { number: userCount }),
+      value: data.userCount,
+      description: t("registeredUsersDescription", { number: data.userCount }),
       icon: <MdPeople />,
     },
     {
       id: 5,
       title: t("scheduledEvents"),
-      value: eventCount,
-      description: t("scheduledEventsDescription", { number: eventCount }),
+      value: data.eventCount,
+      description: t("scheduledEventsDescription", { number: data.eventCount }),
       icon: <FaCalendarAlt />,
     },
     {
       id: 6,
       title: t("approvedReviews"),
-      value: approvedReviewCount,
-      description: t("approvedReviewsDescription", { number: approvedReviewCount }),
+      value: data.approvedReviewCount,
+      description: t("approvedReviewsDescription", {
+        number: data.approvedReviewCount,
+      }),
       icon: <MdRateReview />,
     },
     {
       id: 7,
       title: t("pendingReviews"),
-      value: pendingReviewCount,
-      description: t("pendingReviewsDescription", { number: pendingReviewCount }),
+      value: data.pendingReviewCount,
+      description: t("pendingReviewsDescription", {
+        number: data.pendingReviewCount,
+      }),
       icon: <MdPendingActions />,
     },
   ];
@@ -131,6 +198,16 @@ const Dashboard = () => {
   return (
     <div className="dashboard">
       <h1 className="dashboard-user">{t("greeting")}</h1>
+      {error && (
+        <div className="dashboard-error">
+          <p role="alert">
+            {t("loadError", { error: getErrorMessage(error) })}
+          </p>
+          <CustomButton type="button" onClick={retryDashboard}>
+            {t("retry")}
+          </CustomButton>
+        </div>
+      )}
       <div className="dashboard-section">
         <div className="dashboard-section-header">
           <div className="dashboard-section-title">
@@ -177,11 +254,13 @@ const Dashboard = () => {
             kind="event"
             title={t("events:publishTitle")}
             subtitle={t("events:publishDescription")}
+            onPublished={refreshDashboard}
           />
           <ActionAdmin
             kind="book"
             title={t("catalog:publishTitle")}
             subtitle={t("catalog:publishDescription")}
+            onPublished={refreshDashboard}
           />
         </div>
       </div>
@@ -201,9 +280,15 @@ const Dashboard = () => {
         <div className="dashboard-operations">
           <InfoTable
             caption={t("activeLoans")}
-            headers={[t("title"), t("user"), t("loanDate"), t("dueDate"), t("status")]}
-            rows={activeLoans.map((loan) => {
-              const overdue = new Date(`${loan.due_date}T00:00:00`) < new Date(new Date().toDateString());
+            headers={[
+              t("title"),
+              t("user"),
+              t("loanDate"),
+              t("dueDate"),
+              t("status"),
+            ]}
+            rows={data.activeLoans.map((loan) => {
+              const overdue = new Date(`${loan.due_date}T00:00:00`) < today;
               return [
                 loan.book.title,
                 `${loan.user.first_name} ${loan.user.last_name}`,
@@ -220,8 +305,14 @@ const Dashboard = () => {
           />
           <InfoTable
             caption={t("eventBookings")}
-            headers={[t("user"), t("event"), t("date"), t("seats"), t("booked")]}
-            rows={activeBookings.map((booking) => [
+            headers={[
+              t("user"),
+              t("event"),
+              t("date"),
+              t("seats"),
+              t("booked"),
+            ]}
+            rows={data.activeBookings.map((booking) => [
               `${booking.user.first_name} ${booking.user.last_name}`,
               booking.event.title,
               formatDate(booking.event.event_date, dateLocale),
@@ -229,7 +320,6 @@ const Dashboard = () => {
               formatDate(booking.created_at, dateLocale),
             ])}
           />
-
         </div>
       </div>
     </div>

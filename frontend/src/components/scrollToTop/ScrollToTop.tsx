@@ -1,9 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-// Riporta la pagina in alto ad ogni cambio di percorso. "instant" evita che lo
-// scroll-behavior: smooth globale animi il ritorno in alto dalla posizione precedente.
-// Con un hash (es. /#events) lasciamo lo scroll alla pagina di destinazione.
+// Riporta la pagina in alto ad ogni cambio di percorso
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation();
 

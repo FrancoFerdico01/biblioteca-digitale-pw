@@ -1,5 +1,6 @@
 import { FaBookOpenReader } from "react-icons/fa6";
 import "./brand.css";
+
 const Brand = () => {
   return (
     <div className="brand">

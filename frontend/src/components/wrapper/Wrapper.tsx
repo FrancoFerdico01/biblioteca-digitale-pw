@@ -3,7 +3,13 @@ import type { WrapperProps } from "../../types/interface";
 import { useTranslation } from "react-i18next";
 import "./wrapper.css";
 
-const Wrapper = <T,>({ subtitle, title, description, items, renderItem }: WrapperProps<T>) => {
+const Wrapper = <T,>({
+  subtitle,
+  title,
+  description,
+  items,
+  renderItem,
+}: WrapperProps<T>) => {
   const { t } = useTranslation("wrapper");
   const cardsRef = useRef<HTMLDivElement>(null);
   const [canScroll, setCanScroll] = useState({ left: false, right: false });
@@ -11,15 +17,20 @@ const Wrapper = <T,>({ subtitle, title, description, items, renderItem }: Wrappe
   const updateScrollState = () => {
     const el = cardsRef.current;
     if (!el) return;
+    // Il margine evita che arrotondamenti di pochi pixel mostrino le frecce a fine corsa
     const left = el.scrollLeft > 4;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
-    setCanScroll((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    // Non aggiorna lo stato se la possibilità di scorrimento è rimasta invariata
+    setCanScroll((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
   };
 
   useEffect(() => {
     const el = cardsRef.current;
     if (!el) return;
     updateScrollState();
+    // Il contenuto può cambiare dimensione senza che cambi la lista degli elementi
     const observer = new ResizeObserver(updateScrollState);
     observer.observe(el);
     return () => observer.disconnect();
@@ -46,10 +57,22 @@ const Wrapper = <T,>({ subtitle, title, description, items, renderItem }: Wrappe
         </div>
         {(canScroll.left || canScroll.right) && (
           <div className="wrapper-arrows">
-            <button type="button" className="wrapper-arrow" onClick={() => scrollBy(-1)} disabled={!canScroll.left} aria-label={t("scrollLeft")}>
+            <button
+              type="button"
+              className="wrapper-arrow"
+              onClick={() => scrollBy(-1)}
+              disabled={!canScroll.left}
+              aria-label={t("scrollLeft")}
+            >
               ‹
             </button>
-            <button type="button" className="wrapper-arrow" onClick={() => scrollBy(1)} disabled={!canScroll.right} aria-label={t("scrollRight")}>
+            <button
+              type="button"
+              className="wrapper-arrow"
+              onClick={() => scrollBy(1)}
+              disabled={!canScroll.right}
+              aria-label={t("scrollRight")}
+            >
               ›
             </button>
           </div>

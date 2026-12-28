@@ -83,7 +83,6 @@ button.filter-icon-button {
   box-shadow: inset 0 0 0 2px white;
 }
 
-
 @media (min-width: 768px) {
   .filter { 
    display: flex;

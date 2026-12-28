@@ -47,7 +47,7 @@
   cursor: pointer;
 }
 
-.admin-reviews-button:hover,
+.admin-reviews-button:hover:not(:disabled),
 .admin-reviews-button:focus-visible {
   border-color: #e53935;
   background-color: #fdecea;
@@ -57,8 +57,13 @@
   color: #2e7d32;
 }
 
-.admin-reviews-button--approve:hover,
+.admin-reviews-button--approve:hover:not(:disabled),
 .admin-reviews-button--approve:focus-visible {
   border-color: #2e7d32;
   background-color: #eaf6ec;
+}
+
+.admin-reviews-button:disabled {
+  cursor: wait;
+  opacity: 0.5;
 }

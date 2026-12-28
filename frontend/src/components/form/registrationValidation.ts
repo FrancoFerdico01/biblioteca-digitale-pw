@@ -1,7 +1,5 @@
 import type { RegisterData } from "../../services/api";
-
-type RegistrationField = keyof RegisterData;
-export type RegistrationErrors = Partial<Record<RegistrationField, string>>;
+import type { RegistrationErrors } from "../../types/interface";
 
 export function validateRegistration(data: RegisterData, emailIsValid: boolean): RegistrationErrors {
   const errors: RegistrationErrors = {};

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Card from "../../components/card/Card";
 import Filter from "../../components/filter/Filter";
 import Wrapper from "../../components/wrapper/Wrapper";
@@ -6,9 +6,7 @@ import Modal from "../../components/modal/Modal";
 import Reviews from "../../components/reviews/Reviews";
 import Loader from "../../components/loader/Loader";
 import Toast from "../../components/toast/Toast";
-import type { FilterCategory } from "../../types/types";
-import { LoanState, loanStateLabelKey } from "../../types/loanState";
-import { EventBookingState, eventBookingStateLabelKey } from "../../types/eventBookingState";
+import HomeConfirmModals from "./HomeConfirmModals";
 import {
   ApiError,
   getImageUrl,
@@ -23,30 +21,34 @@ import {
   type BookItem,
   type EventItem,
 } from "../../services/api";
+import type { FilterCategory, HomeToastState } from "../../types/types";
+import { LoanState, loanStateLabelKey } from "../../types/loanState";
+import {
+  EventBookingState,
+  eventBookingStateLabelKey,
+} from "../../types/eventBookingState";
 import type { ReviewItem } from "../../types/interface";
-import { FaBookOpen, FaCalendarDays, FaClock, FaLocationDot, FaUsers } from "react-icons/fa6";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
+import { getErrorMessage } from "../../i18n/errorMessage";
 import "./home.css";
 
 const matchesTerm = (term: string, ...fields: string[]) =>
   term === "" || fields.some((field) => field.toLowerCase().includes(term));
 
-const formatDate = (isoDate: string, locale: string) =>
-  new Date(`${isoDate}T00:00:00`).toLocaleDateString(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
-const getLoanState = (book: BookItem, borrowedBookIds: Set<number>): LoanState => {
+const getLoanState = (
+  book: BookItem,
+  borrowedBookIds: Set<number>,
+): LoanState => {
   if (borrowedBookIds.has(book.id)) return LoanState.Borrowed;
   if (book.available_copies <= 0) return LoanState.Unavailable;
   return LoanState.Available;
 };
 
-const getEventState = (event: EventItem, bookedEventIds: Set<number>): EventBookingState => {
+const getEventState = (
+  event: EventItem,
+  bookedEventIds: Set<number>,
+): EventBookingState => {
   if (bookedEventIds.has(event.id)) return EventBookingState.Booked;
   if (event.available_seats <= 0) return EventBookingState.Unavailable;
   return EventBookingState.Available;
@@ -56,12 +58,15 @@ const Home = () => {
   const { t, i18n } = useTranslation("home");
   const location = useLocation();
   const dateLocale = i18n.resolvedLanguage === "en" ? "en-GB" : "it-IT";
+  const isLoggedIn = getToken() !== null;
   const [events, setEvents] = useState<EventItem[]>([]);
   const [books, setBooks] = useState<BookItem[]>([]);
-  const [borrowedBookIds, setBorrowedBookIds] = useState<Set<number>>(new Set());
+  const [borrowedBookIds, setBorrowedBookIds] = useState<Set<number>>(
+    new Set(),
+  );
   const [bookedEventIds, setBookedEventIds] = useState<Set<number>>(new Set());
   const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState<FilterCategory>("all");
   const [loginModalOpen, setLoginModalOpen] = useState(false);
@@ -69,13 +74,30 @@ const Home = () => {
   const [booking, setBooking] = useState(false);
   const [selectedBook, setSelectedBook] = useState<BookItem | null>(null);
   const [loaning, setLoaning] = useState(false);
-  const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
+  const [toast, setToast] = useState<HomeToastState | null>(null);
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   const [siteReviews, setSiteReviews] = useState<ReviewItem[]>([]);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
+  const [reviewsError, setReviewsError] = useState<Error | null>(null);
+  const [bookingsLoading, setBookingsLoading] = useState(isLoggedIn);
+  const [loansLoading, setLoansLoading] = useState(isLoggedIn);
+  const [bookingsError, setBookingsError] = useState<Error | null>(null);
+  const [loansError, setLoansError] = useState<Error | null>(null);
+  const mounted = useRef(false);
+  const bookingRef = useRef(false);
+  const loanRef = useRef(false);
   const closeToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
-    if (location.hash !== "#events" && location.hash !== "#featured-books") return;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (location.hash !== "#events" && location.hash !== "#featured-books")
+      return;
     setCategory("all");
     setSearchTerm("");
     setScrollTarget(location.hash.slice(1));
@@ -88,51 +110,97 @@ const Home = () => {
   }, [loaded, scrollTarget]);
 
   useEffect(() => {
+    let active = true;
     Promise.all([getEvents(), getBooks()])
       .then(([eventsData, booksData]) => {
+        if (!active) return;
         setEvents(eventsData);
         setBooks(booksData);
       })
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoaded(true));
+      .catch((err: unknown) => {
+        if (active)
+          setError(err instanceof Error ? err : new Error(String(err)));
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Recensioni approvate (libri, eventi, sito): se il caricamento fallisce la sezione resta vuota
   useEffect(() => {
+    let active = true;
     getPublicReviews()
-      .then((reviews) =>
-        setSiteReviews(
-          reviews.map((review) => ({
-            id: review.id,
-            author: review.author_name,
-            subject: review.target_title,
-            rating: review.rating,
-            comment: review.comment,
-            created_at: review.created_at,
-          }))
-        )
-      )
-      .catch(() => setSiteReviews([]));
+      .then((reviews) => {
+        if (active)
+          setSiteReviews(
+            reviews.map((review) => ({
+              id: review.id,
+              author: review.author_name,
+              subject: review.target_title,
+              rating: review.rating,
+              comment: review.comment,
+              created_at: review.created_at,
+            })),
+          );
+      })
+      .catch((err: unknown) => {
+        if (active)
+          setReviewsError(err instanceof Error ? err : new Error(String(err)));
+      })
+      .finally(() => {
+        if (active) setReviewsLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Prestiti attivi dell'utente: servono per mostrare "Prestito in atto" sui libri già presi. Gli ospiti non li caricano
   useEffect(() => {
     if (getToken() === null) return;
+    let active = true;
     getMyLoans()
-      .then((loans) =>
-        setBorrowedBookIds(
-          new Set(loans.filter((loan) => loan.returned_at === null).map((loan) => loan.book.id))
-        )
-      )
-      .catch(() => setBorrowedBookIds(new Set()));
+      .then((loans) => {
+        if (active)
+          setBorrowedBookIds(
+            new Set(
+              loans
+                .filter((loan) => loan.returned_at === null)
+                .map((loan) => loan.book.id),
+            ),
+          );
+      })
+      .catch((err: unknown) => {
+        if (active)
+          setLoansError(err instanceof Error ? err : new Error(String(err)));
+      })
+      .finally(() => {
+        if (active) setLoansLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Prenotazioni agli eventi dell'utente: per mostrare "Sei già prenotato". Gli ospiti non le caricano
   useEffect(() => {
     if (getToken() === null) return;
+    let active = true;
     getMyEventBookings()
-      .then((bookings) => setBookedEventIds(new Set(bookings.map((booking) => booking.event.id))))
-      .catch(() => setBookedEventIds(new Set()));
+      .then((bookings) => {
+        if (active)
+          setBookedEventIds(new Set(bookings.map((item) => item.event.id)));
+      })
+      .catch((err: unknown) => {
+        if (active)
+          setBookingsError(err instanceof Error ? err : new Error(String(err)));
+      })
+      .finally(() => {
+        if (active) setBookingsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const term = searchTerm.trim().toLowerCase();
@@ -147,28 +215,41 @@ const Home = () => {
   };
 
   const confirmBooking = async () => {
-    if (!selectedEvent || booking) return;
+    if (!selectedEvent || bookingRef.current) return;
     const eventToBook = selectedEvent;
+    bookingRef.current = true;
     setBooking(true);
     try {
       await bookEvent(eventToBook.id);
+      if (!mounted.current) return;
       setBookedEventIds((prev) => new Set(prev).add(eventToBook.id));
       // Aggiorno il posto disponibile localmente, senza ricaricare tutta la lista
       setEvents((prev) =>
         prev.map((item) =>
-          item.id === eventToBook.id ? { ...item, available_seats: item.available_seats - 1 } : item
-        )
+          item.id === eventToBook.id
+            ? { ...item, available_seats: item.available_seats - 1 }
+            : item,
+        ),
       );
-      setToast({ id: Date.now(), type: "success", text: t("bookingSuccess", { title: eventToBook.title }) });
+      setToast({
+        id: Date.now(),
+        type: "success",
+        text: t("bookingSuccess", { title: eventToBook.title }),
+      });
     } catch (err) {
+      if (!mounted.current) return;
       setToast({
         id: Date.now(),
         type: "error",
-        text: err instanceof ApiError ? err.message : t("unexpectedError"),
+        text:
+          err instanceof ApiError ? getErrorMessage(err) : t("unexpectedError"),
       });
     } finally {
-      setBooking(false);
-      setSelectedEvent(null);
+      bookingRef.current = false;
+      if (mounted.current) {
+        setBooking(false);
+        setSelectedEvent(null);
+      }
     }
   };
   // Prestito riservato agli utenti loggati, stessa logica della prenotazione evento
@@ -181,45 +262,64 @@ const Home = () => {
   };
 
   const confirmLoan = async () => {
-    if (!selectedBook || loaning) return;
+    if (!selectedBook || loanRef.current) return;
     const bookToLoan = selectedBook;
+    loanRef.current = true;
     setLoaning(true);
     try {
       const loan = await createLoan(bookToLoan.id);
+      if (!mounted.current) return;
       setBorrowedBookIds((prev) => new Set(prev).add(bookToLoan.id));
       setBooks((prev) =>
         prev.map((item) =>
-          item.id === bookToLoan.id ? { ...item, available_copies: item.available_copies - 1 } : item
-        )
+          item.id === bookToLoan.id
+            ? { ...item, available_copies: item.available_copies - 1 }
+            : item,
+        ),
       );
       setToast({
         id: Date.now(),
         type: "success",
-        text: t("loanSuccess", { title: bookToLoan.title, date: new Date(`${loan.due_date}T00:00:00`).toLocaleDateString(dateLocale) }),
+        text: t("loanSuccess", {
+          title: bookToLoan.title,
+          date: new Date(`${loan.due_date}T00:00:00`).toLocaleDateString(
+            dateLocale,
+          ),
+        }),
       });
     } catch (err) {
+      if (!mounted.current) return;
       setToast({
         id: Date.now(),
         type: "error",
-        text: err instanceof ApiError ? err.message : t("unexpectedError"),
+        text:
+          err instanceof ApiError ? getErrorMessage(err) : t("unexpectedError"),
       });
     } finally {
-      setLoaning(false);
-      setSelectedBook(null);
+      loanRef.current = false;
+      if (mounted.current) {
+        setLoaning(false);
+        setSelectedBook(null);
+      }
     }
   };
 
   const visibleEvents =
     category !== "books"
       ? events.filter((event) =>
-          matchesTerm(term, event.title, event.description ?? "", event.location)
+          matchesTerm(
+            term,
+            event.title,
+            event.description ?? "",
+            event.location,
+          ),
         )
       : [];
 
   const visibleBooks =
     category !== "events"
       ? books.filter((book) =>
-          matchesTerm(term, book.title, book.author, book.genre ?? "")
+          matchesTerm(term, book.title, book.author, book.genre ?? ""),
         )
       : [];
 
@@ -234,58 +334,20 @@ const Home = () => {
           actionTo="/login"
         />
       )}
-      {selectedEvent && (
-        <Modal
-          onClose={() => setSelectedEvent(null)}
-          title={t("confirmBooking")}
-          paragraph={t("bookingQuestion", { title: selectedEvent.title })}
-          details={
-            <div className="modal-event-details">
-              <span>
-                <FaCalendarDays aria-hidden="true" /> {formatDate(selectedEvent.event_date, dateLocale)}
-              </span>
-              <span>
-                <FaClock aria-hidden="true" /> {selectedEvent.event_time}
-              </span>
-              <span>
-                <FaLocationDot aria-hidden="true" /> {selectedEvent.location}
-              </span>
-              <span>
-                <FaUsers aria-hidden="true" /> {t("availableSeats", { count: selectedEvent.available_seats })}
-              </span>
-            </div>
-          }
-          onConfirm={confirmBooking}
-          confirmLabel={t("confirm")}
-          confirmDisabled={booking || selectedEvent.available_seats <= 0}
-        />
-      )}
-      {selectedBook && (
-        <Modal
-          onClose={() => setSelectedBook(null)}
-          title={t("confirmLoan")}
-          paragraph={t("loanQuestion", { title: selectedBook.title })}
-          details={
-            <div className="modal-event-details">
-              <span>
-                <FaBookOpen aria-hidden="true" /> {selectedBook.author}
-              </span>
-              <span>
-                <FaCalendarDays aria-hidden="true" /> {t("loanDuration")}
-              </span>
-              <span>
-                <FaLocationDot aria-hidden="true" /> {selectedBook.pickup_location ?? t("pickupLocation")}
-              </span>
-              <span>
-                <FaUsers aria-hidden="true" /> {t("availableCopies", { count: selectedBook.available_copies })}
-              </span>
-            </div>
-          }
-          onConfirm={confirmLoan}
-          confirmLabel={t("confirm")}
-          confirmDisabled={loaning || selectedBook.available_copies <= 0}
-        />
-      )}
+      <HomeConfirmModals
+        event={selectedEvent}
+        book={selectedBook}
+        booking={booking}
+        loaning={loaning}
+        onCloseEvent={() => {
+          if (!bookingRef.current) setSelectedEvent(null);
+        }}
+        onCloseBook={() => {
+          if (!loanRef.current) setSelectedBook(null);
+        }}
+        onConfirmBooking={confirmBooking}
+        onConfirmLoan={confirmLoan}
+      />
       {toast && (
         <Toast
           key={toast.id}
@@ -302,12 +364,31 @@ const Home = () => {
           onSearch={setSearchTerm}
         />
         {!loaded && <Loader />}
-        {error && <p className="home-empty">{t("loadError", { error })}</p>}
-        {loaded && !error && visibleEvents.length === 0 && visibleBooks.length === 0 && (
-          <p className="home-empty">
-            {searchTerm.trim() ? t("noResultsFor", { term: searchTerm.trim() }) : t("noResults")}
+        {error && (
+          <p className="home-empty" role="alert">
+            {t("loadError", { error: getErrorMessage(error) })}
           </p>
         )}
+        {isLoggedIn && bookingsError && (
+          <p className="home-empty" role="alert">
+            {t("bookingsLoadError", { error: getErrorMessage(bookingsError) })}
+          </p>
+        )}
+        {isLoggedIn && loansError && (
+          <p className="home-empty" role="alert">
+            {t("loansLoadError", { error: getErrorMessage(loansError) })}
+          </p>
+        )}
+        {loaded &&
+          !error &&
+          visibleEvents.length === 0 &&
+          visibleBooks.length === 0 && (
+            <p className="home-empty">
+              {searchTerm.trim()
+                ? t("noResultsFor", { term: searchTerm.trim() })
+                : t("noResults")}
+            </p>
+          )}
         <section id="events">
           {visibleEvents.length > 0 && (
             <Wrapper
@@ -325,8 +406,21 @@ const Home = () => {
                   available_places={event.available_seats}
                   location={event.location}
                   date={event.event_date}
-                  btnTextCard={t(eventBookingStateLabelKey[getEventState(event, bookedEventIds)])}
+                  btnTextCard={
+                    isLoggedIn && bookingsLoading
+                      ? t("checkingStatus")
+                      : isLoggedIn && bookingsError
+                        ? t("statusUnavailable")
+                        : t(
+                            eventBookingStateLabelKey[
+                              getEventState(event, bookedEventIds)
+                            ],
+                          )
+                  }
                   btnState={getEventState(event, bookedEventIds)}
+                  btnDisabled={
+                    isLoggedIn && (bookingsLoading || !!bookingsError)
+                  }
                   onBtnClick={() => handleBooking(event)}
                 />
               )}
@@ -349,16 +443,34 @@ const Home = () => {
                   description={book.author}
                   available_books={book.available_copies}
                   location={book.pickup_location ?? ""}
-                  secondBtnTextCard={t(loanStateLabelKey[getLoanState(book, borrowedBookIds)])}
+                  secondBtnTextCard={
+                    isLoggedIn && loansLoading
+                      ? t("checkingStatus")
+                      : isLoggedIn && loansError
+                        ? t("statusUnavailable")
+                        : t(
+                            loanStateLabelKey[
+                              getLoanState(book, borrowedBookIds)
+                            ],
+                          )
+                  }
                   secondBtnState={getLoanState(book, borrowedBookIds)}
+                  secondBtnDisabled={
+                    isLoggedIn && (loansLoading || !!loansError)
+                  }
                   onSecondBtnClick={() => handleLoan(book)}
                 />
               )}
             />
           )}
         </section>
-        {/* Le recensioni arriveranno dal backend in un passo successivo */}
-        <Reviews reviews={siteReviews} />
+        {!reviewsLoaded && <Loader />}
+        {reviewsError && (
+          <p className="home-empty" role="alert">
+            {t("reviewsLoadError", { error: getErrorMessage(reviewsError) })}
+          </p>
+        )}
+        {reviewsLoaded && !reviewsError && <Reviews reviews={siteReviews} />}
       </div>
     </div>
   );

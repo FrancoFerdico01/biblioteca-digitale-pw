@@ -20,8 +20,7 @@ function App() {
   return (
     <div>
       <ScrollToTop />
-      <main>
-        <Routes>
+      <Routes>
           {/* layout per le pagine pubbliche */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<Home />} />
@@ -45,8 +44,7 @@ function App() {
             <Route path="/dashboard/community" element={<Community />} />
             <Route path="/dashboard/reviews" element={<AdminReviews />} />
           </Route>
-        </Routes>
-      </main>
+      </Routes>
     </div>
   );
 }

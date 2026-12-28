@@ -1,5 +1,7 @@
 {
   "deleteConfirm": "Eliminare l'evento \"{{title}}\"?",
+  "deleteTitle": "Eliminare l'evento?",
+  "deleteAction": "Elimina",
   "deleteSuccess": "Evento eliminato con successo!",
   "unexpectedError": "Errore imprevisto",
   "title": "I nostri Eventi",
@@ -12,6 +14,7 @@
   "publishDescription": "Compila i campi richiesti per pubblicare un nuovo evento.",
   "bookingsTitle": "Prenotazioni agli eventi",
   "bookingsDescription": "Prenotazioni attive e a chi sono state fatte.",
+  "bookingsLoadError": "Impossibile caricare le prenotazioni: {{error}}",
   "noBookings": "Nessuna prenotazione al momento.",
   "eventColumn": "Evento",
   "userColumn": "Utente",

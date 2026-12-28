@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..dependencies import get_current_admin
-from ..models import EventBooking, Loan, User
+from ..models import EventBooking, Loan, Review, User
 from ..schemas import UserOut
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -27,7 +27,7 @@ def delete_user(
     db: Session = Depends(get_db),
     _admin=Depends(get_current_admin),
 ):
-    """Elimina un utente. Non è possibile se ha prestiti o prenotazioni, per non perdere lo storico."""
+    """Elimina un utente solo se non ha prestiti, prenotazioni o recensioni collegate."""
     user = db.get(User, user_id)
     if user is None or user.is_admin:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Utente non trovato")
@@ -38,6 +38,13 @@ def delete_user(
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "Impossibile eliminare: l'utente ha prestiti o prenotazioni collegate",
+        )
+
+    has_reviews = db.scalar(select(Review.id).where(Review.user_id == user_id).limit(1)) is not None
+    if has_reviews:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Impossibile eliminare: l'utente ha recensioni collegate",
         )
 
     db.delete(user)

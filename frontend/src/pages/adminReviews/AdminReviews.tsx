@@ -1,12 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import { FaCheck, FaTrashCan, FaXmark } from "react-icons/fa6";
-import { MdRateReview } from "react-icons/md";
-import { useTranslation } from "react-i18next";
-import InfoTable from "../../components/infoTable/InfoTable";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Loader from "../../components/loader/Loader";
 import Modal from "../../components/modal/Modal";
 import Toast from "../../components/toast/Toast";
-import { getErrorMessage } from "../../i18n/errorMessage";
+import AdminReviewsTable from "./AdminReviewsTable";
 import {
   approveReview,
   getApprovedReviews,
@@ -14,6 +10,10 @@ import {
   rejectReview,
   type ReviewItemOut,
 } from "../../services/api";
+import { MdRateReview } from "react-icons/md";
+import { useTranslation } from "react-i18next";
+import { getErrorMessage } from "../../i18n/errorMessage";
+import type { AdminReviewsToastState } from "../../types/types";
 import "./adminReviews.css";
 
 const AdminReviews = () => {
@@ -24,47 +24,70 @@ const AdminReviews = () => {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState<{ id: number; type: "success" | "error"; text: string } | null>(null);
+  const [toast, setToast] = useState<AdminReviewsToastState | null>(null);
+  const [processingIds, setProcessingIds] = useState<ReadonlySet<number>>(new Set());
+  const processingRef = useRef(new Set<number>());
+  const deletingRef = useRef(false);
   const closeToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
+    let active = true;
     Promise.all([getPendingReviews(), getApprovedReviews()])
       .then(([pending, approved]) => {
+        if (!active) return;
         setPendingReviews(pending);
         setApprovedReviews(approved);
       })
-      .catch((err: Error) => setError(err))
-      .finally(() => setLoading(false));
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err : new Error(String(err)));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const moderate = async (review: ReviewItemOut, approve: boolean) => {
+  const handleDecision = async (review: ReviewItemOut, approve: boolean) => {
+    if (processingRef.current.has(review.id)) return;
+    processingRef.current.add(review.id);
+    setProcessingIds(new Set(processingRef.current));
     try {
       if (approve) {
-        await approveReview(review.id);
-        setApprovedReviews(await getApprovedReviews());
+        const approved = await approveReview(review.id);
+        // La lista pubblicata segue l'ordine per data di creazione del backend.
+        setApprovedReviews((current) =>
+          [approved, ...current.filter((item) => item.id !== approved.id)].sort(
+            (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+          ),
+        );
       } else {
         await rejectReview(review.id);
       }
       setPendingReviews((current) => current.filter((item) => item.id !== review.id));
       setToast({ id: Date.now(), type: "success", text: t(approve ? "approved" : "rejected") });
     } catch (err) {
-      setToast({ id: Date.now(), type: "error", text: getErrorMessage(err as Error) });
+      setToast({ id: Date.now(), type: "error", text: getErrorMessage(err instanceof Error ? err : new Error(String(err))) });
+    } finally {
+      processingRef.current.delete(review.id);
+      setProcessingIds(new Set(processingRef.current));
     }
   };
 
-  const kindLabel = (kind: ReviewItemOut["kind"]) => t(`kind_${kind}`);
-
   const confirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deletingRef.current) return;
     const target = deleteTarget;
+    deletingRef.current = true;
     setDeleting(true);
     try {
       await rejectReview(target.id);
       setApprovedReviews((current) => current.filter((item) => item.id !== target.id));
       setToast({ id: Date.now(), type: "success", text: t("deleted") });
     } catch (err) {
-      setToast({ id: Date.now(), type: "error", text: getErrorMessage(err as Error) });
+      setToast({ id: Date.now(), type: "error", text: getErrorMessage(err instanceof Error ? err : new Error(String(err))) });
     } finally {
+      deletingRef.current = false;
       setDeleting(false);
       setDeleteTarget(null);
     }
@@ -79,41 +102,17 @@ const AdminReviews = () => {
       <p className="admin-reviews-description">{t("description")}</p>
       <h2 className="admin-reviews-section-title">{t("pendingTitle")}</h2>
       {loading && <Loader label={t("loading")} />}
-      {error && <p>{t("loadError", { error: getErrorMessage(error) })}</p>}
+      {error && <p role="alert">{t("loadError", { error: getErrorMessage(error) })}</p>}
       {!loading && !error && (
         pendingReviews.length === 0 ? (
           <p>{t("empty")}</p>
         ) : (
-          <InfoTable
-            caption={t("caption", { number: pendingReviews.length })}
-            headers={[t("author"), t("type"), t("target"), t("rating"), t("comment"), t("actions")]}
-            rows={pendingReviews.map((review) => [
-              review.author_name,
-              kindLabel(review.kind),
-              review.target_title ?? "—",
-              `${review.rating}/5`,
-              review.comment,
-              <div className="admin-reviews-actions" key="actions">
-                <button
-                  type="button"
-                  className="admin-reviews-button admin-reviews-button--approve"
-                  aria-label={t("approveAction")}
-                  title={t("approveAction")}
-                  onClick={() => moderate(review, true)}
-                >
-                  <FaCheck aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="admin-reviews-button"
-                  aria-label={t("rejectAction")}
-                  title={t("rejectAction")}
-                  onClick={() => moderate(review, false)}
-                >
-                  <FaXmark aria-hidden="true" />
-                </button>
-              </div>,
-            ])}
+          <AdminReviewsTable
+            reviews={pendingReviews}
+            pending
+            processingIds={processingIds}
+            onDecision={handleDecision}
+            onDelete={setDeleteTarget}
           />
         )
       )}
@@ -123,26 +122,12 @@ const AdminReviews = () => {
           approvedReviews.length === 0 ? (
             <p>{t("approvedEmpty")}</p>
           ) : (
-            <InfoTable
-              caption={t("approvedCaption", { number: approvedReviews.length })}
-              headers={[t("author"), t("type"), t("target"), t("rating"), t("comment"), t("actions")]}
-              rows={approvedReviews.map((review) => [
-                review.author_name,
-                kindLabel(review.kind),
-                review.target_title ?? t("kind_site"),
-                `${review.rating}/5`,
-                review.comment,
-                <button
-                  key="delete"
-                  type="button"
-                  className="admin-reviews-button"
-                  aria-label={t("deleteAction")}
-                  title={t("deleteAction")}
-                  onClick={() => setDeleteTarget(review)}
-                >
-                  <FaTrashCan aria-hidden="true" />
-                </button>,
-              ])}
+            <AdminReviewsTable
+              reviews={approvedReviews}
+              pending={false}
+              processingIds={processingIds}
+              onDecision={handleDecision}
+              onDelete={setDeleteTarget}
             />
           )
         )}
@@ -151,7 +136,9 @@ const AdminReviews = () => {
         <Modal
           title={t("deleteTitle")}
           paragraph={t("deleteQuestion", { author: deleteTarget.author_name })}
-          onClose={() => setDeleteTarget(null)}
+          onClose={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
           onConfirm={confirmDelete}
           confirmDisabled={deleting}
           confirmLabel={t("deleteConfirm")}

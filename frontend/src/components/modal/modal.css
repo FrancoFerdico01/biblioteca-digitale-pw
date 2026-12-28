@@ -17,7 +17,10 @@
   padding: 20px;
   border-radius: 5px;
   max-width: 500px;
+  max-height: 100%;
   width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -44,6 +47,13 @@
   align-items: stretch;
   gap: 10px;
   text-align: left;
+}
+
+.modal-admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
 }
 
 .modal-actions {

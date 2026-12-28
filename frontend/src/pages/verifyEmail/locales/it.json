@@ -4,6 +4,9 @@
   "successText": "La tua registrazione è completata. Ora puoi accedere.",
   "goToLogin": "Vai al login",
   "errorTitle": "Link non valido",
-  "errorText": "Il link è non valido o scaduto. Puoi registrarti di nuovo oppure accedere per richiedere una nuova email di conferma.",
-  "backToRegister": "Torna alla registrazione"
+  "errorText": "Il link non è valido o è scaduto. Se non hai completato la registrazione, riprova.",
+  "backToRegister": "Torna alla registrazione",
+  "requestErrorTitle": "Conferma non riuscita",
+  "requestErrorText": "Non è stato possibile confermare l'email. Riprova più tardi.",
+  "retry": "Riprova"
 }
