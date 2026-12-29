@@ -64,6 +64,8 @@ interface LoanItem {
   start_date: string;
   due_date: string;
   returned_at: string | null;
+  cancelled_at: string | null;
+  received_at: string | null;
 }
 
 interface MyLoanItem {
@@ -72,6 +74,8 @@ interface MyLoanItem {
   start_date: string;
   due_date: string;
   returned_at: string | null;
+  cancelled_at: string | null;
+  received_at: string | null;
 }
 
 // Dati API delle recensioni
@@ -218,6 +222,13 @@ interface CatalogLoansProps {
 
 export type { CatalogLoansProps };
 
+interface CatalogLoansToReturnProps {
+  loans: LoanItem[];
+  onConfirmReceipt: (loan: LoanItem) => void;
+}
+
+export type { CatalogLoansToReturnProps };
+
 interface EventBookingsProps {
   bookings: EventBookingItem[];
   onCancel: (booking: EventBookingItem) => void;
@@ -232,6 +243,12 @@ interface CommunityUsersTableProps {
 }
 
 export type { CommunityUsersTableProps };
+
+interface DeleteAccountModalProps {
+  onClose: () => void;
+}
+
+export type { DeleteAccountModalProps };
 
 // Wrapper per le liste di elementi
 interface WrapperProps<T> {

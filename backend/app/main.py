@@ -38,6 +38,15 @@ def add_missing_user_columns():
             )
 
 
+def add_missing_loan_columns():
+    """Aggiunge le colonne di conferma ricezione agli archivi prestiti esistenti."""
+    columns = {column["name"] for column in inspect(engine).get_columns("loans")}
+    for name in ("cancelled_at", "received_at"):
+        if name not in columns:
+            with engine.begin() as connection:
+                connection.execute(text(f"ALTER TABLE loans ADD COLUMN {name} TIMESTAMP"))
+
+
 # Account amministratore
 def ensure_admin():
     """Crea o aggiorna l'account indicato nelle variabili d'ambiente."""
@@ -58,6 +67,7 @@ def ensure_admin():
 
 # Inizializzazione dei dati
 add_missing_user_columns()
+add_missing_loan_columns()
 ensure_admin()
 seed_catalog()
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Modal from "../modal/Modal";
+import DeleteAccountModal from "./DeleteAccountModal";
 import { getMe, getToken, logout } from "../../services/api";
 import { IoPerson } from "react-icons/io5";
 import { useLocation } from "react-router-dom";
@@ -7,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 const NavbarUser = () => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [initials, setInitials] = useState<string | null>(null);
   const location = useLocation();
@@ -77,6 +79,11 @@ const NavbarUser = () => {
     window.location.assign("/");
   };
 
+  const handleDeleteAccountClick = () => {
+    setMenuOpen(false);
+    setDeleteAccountOpen(true);
+  };
+
   return (
     <>
       {modalOpen && (
@@ -85,6 +92,9 @@ const NavbarUser = () => {
           title={t("loginTitle")}
           paragraph={t("loginDescription")}
         />
+      )}
+      {deleteAccountOpen && (
+        <DeleteAccountModal onClose={() => setDeleteAccountOpen(false)} />
       )}
       <div className="navbar-user" ref={userRef}>
         <button
@@ -110,6 +120,14 @@ const NavbarUser = () => {
               onClick={handleLogout}
             >
               {t("common:logout")}
+            </button>
+            <button
+              type="button"
+              className="navbar-user-menu-item navbar-user-menu-item--danger"
+              role="menuitem"
+              onClick={handleDeleteAccountClick}
+            >
+              {t("deleteAccount")}
             </button>
           </div>
         )}

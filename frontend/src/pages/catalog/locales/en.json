@@ -30,5 +30,15 @@
   "cancelLoanTitle": "Cancel the loan?",
   "cancelLoanQuestion": "Cancel the loan of \"{{title}}\" to {{name}}? The copy will become available again.",
   "confirmCancelLoan": "Cancel loan",
-  "loanCancelSuccess": "Loan cancelled successfully!"
+  "loanCancelSuccess": "Loan cancelled successfully!",
+  "returnsTitle": "Books to return",
+  "returnsDescription": "Books cancelled by users or overdue: the copy will become available again only after you confirm receipt.",
+  "noReturns": "No books to return at the moment.",
+  "returnReason": "Reason",
+  "returnCancelled": "Cancelled by the user",
+  "receiveLoanAction": "Confirm receipt of {{title}}",
+  "receiveLoanTitle": "Did you receive the book?",
+  "receiveLoanQuestion": "Confirm you received \"{{title}}\" from {{name}}? The copy will become available again.",
+  "confirmReceiveLoan": "Confirm receipt",
+  "loanReceiveSuccess": "Receipt confirmed, the copy is available again!"
 }

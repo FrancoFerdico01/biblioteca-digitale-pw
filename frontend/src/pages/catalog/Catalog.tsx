@@ -7,13 +7,16 @@ import Modal from "../../components/modal/Modal";
 import ActionAdmin from "../../components/actionAdmin/ActionAdmin";
 import Loader from "../../components/loader/Loader";
 import CatalogLoans from "./CatalogLoans";
+import CatalogLoansToReturn from "./CatalogLoansToReturn";
 import {
   ApiError,
   cancelLoan,
+  confirmLoanReceipt,
   getImageUrl,
   deleteBook,
   getActiveLoans,
   getBooks,
+  getLoansToReturn,
   type BookItem,
   type LoanItem,
 } from "../../services/api";
@@ -31,17 +34,21 @@ const Catalog = () => {
   const [error, setError] = useState<Error | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState<FilterCategory>("all");
-  const [activeLoans, setActiveLoans] = useState<LoanItem[]>([]);
+  const [loans, setLoans] = useState<LoanItem[]>([]);
+  const [loansToReturn, setLoansToReturn] = useState<LoanItem[]>([]);
   const [loansLoaded, setLoansLoaded] = useState(false);
   const [loansError, setLoansError] = useState<Error | null>(null);
   const [loanTarget, setLoanTarget] = useState<LoanItem | null>(null);
   const [cancellingLoan, setCancellingLoan] = useState(false);
+  const [receiveTarget, setReceiveTarget] = useState<LoanItem | null>(null);
+  const [receivingLoan, setReceivingLoan] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<BookItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const mounted = useRef(false);
   const booksRequest = useRef(0);
   const loansRequest = useRef(0);
   const cancellingRef = useRef(false);
+  const receivingRef = useRef(false);
   const deletingRef = useRef(false);
 
   const loadBooks = useCallback(() => {
@@ -68,10 +75,14 @@ const Catalog = () => {
     if (!mounted.current) return;
     const request = ++loansRequest.current;
     setLoansError(null);
-    getActiveLoans()
-      .then((result) => {
-        if (mounted.current && request === loansRequest.current)
-          setActiveLoans(result);
+    Promise.all([getActiveLoans(), getLoansToReturn()])
+      .then(([active, toReturn]) => {
+        // I libri da restituire compaiono solo nella loro sezione, anche se risultano ancora attivi
+        const returnIds = new Set(toReturn.map((loan) => loan.id));
+        if (mounted.current && request === loansRequest.current) {
+          setLoans(active.filter((loan) => !returnIds.has(loan.id)));
+          setLoansToReturn(toReturn);
+        }
       })
       .catch((err: unknown) => {
         if (mounted.current && request === loansRequest.current) {
@@ -100,7 +111,7 @@ const Catalog = () => {
     | {
         id: number;
         type: "success";
-        key: "deleteSuccess" | "loanCancelSuccess";
+        key: "deleteSuccess" | "loanCancelSuccess" | "loanReceiveSuccess";
       }
     | { id: number; type: "error"; error: ApiError }
     | { id: number; type: "error"; key: "unexpectedError" }
@@ -142,12 +153,8 @@ const Catalog = () => {
     try {
       await cancelLoan(loanTarget.id);
       if (!mounted.current) return;
-      setActiveLoans((current) =>
-        current.filter((loan) => loan.id !== loanTarget.id),
-      );
+      // Il prestito annullato resta in attesa della conferma di ricezione, la copia non è ancora disponibile
       loadLoans();
-      // Annullando il prestito la copia torna disponibile
-      loadBooks();
       setToast({ id: Date.now(), type: "success", key: "loanCancelSuccess" });
     } catch (err) {
       if (!mounted.current) return;
@@ -161,6 +168,36 @@ const Catalog = () => {
       if (mounted.current) {
         setCancellingLoan(false);
         setLoanTarget(null);
+      }
+    }
+  };
+
+  const confirmReceiveLoan = async () => {
+    if (!receiveTarget || receivingRef.current) return;
+    receivingRef.current = true;
+    setReceivingLoan(true);
+    try {
+      await confirmLoanReceipt(receiveTarget.id);
+      if (!mounted.current) return;
+      setLoansToReturn((current) =>
+        current.filter((loan) => loan.id !== receiveTarget.id),
+      );
+      loadLoans();
+      // Confermata la ricezione la copia torna disponibile
+      loadBooks();
+      setToast({ id: Date.now(), type: "success", key: "loanReceiveSuccess" });
+    } catch (err) {
+      if (!mounted.current) return;
+      setToast(
+        err instanceof ApiError
+          ? { id: Date.now(), type: "error", error: err }
+          : { id: Date.now(), type: "error", key: "unexpectedError" },
+      );
+    } finally {
+      receivingRef.current = false;
+      if (mounted.current) {
+        setReceivingLoan(false);
+        setReceiveTarget(null);
       }
     }
   };
@@ -233,7 +270,18 @@ const Catalog = () => {
           </p>
         )}
         {loansLoaded && !loansError && (
-          <CatalogLoans loans={activeLoans} onCancel={setLoanTarget} />
+          <CatalogLoans loans={loans} onCancel={setLoanTarget} />
+        )}
+      </div>
+      <div className="catalog-loans">
+        <h2 className="catalog-title">{t("returnsTitle")}</h2>
+        <p className="catalog-description">{t("returnsDescription")}</p>
+        {!loansLoaded && !loansError && <Loader />}
+        {loansLoaded && !loansError && (
+          <CatalogLoansToReturn
+            loans={loansToReturn}
+            onConfirmReceipt={setReceiveTarget}
+          />
         )}
       </div>
       <div className="catalog-new">
@@ -274,6 +322,19 @@ const Catalog = () => {
           onConfirm={confirmCancelLoan}
           confirmLabel={t("confirmCancelLoan")}
           confirmDisabled={cancellingLoan}
+        />
+      )}
+      {receiveTarget && (
+        <Modal
+          onClose={() => !receivingLoan && setReceiveTarget(null)}
+          title={t("receiveLoanTitle")}
+          paragraph={t("receiveLoanQuestion", {
+            title: receiveTarget.book.title,
+            name: `${receiveTarget.user.first_name} ${receiveTarget.user.last_name}`,
+          })}
+          onConfirm={confirmReceiveLoan}
+          confirmLabel={t("confirmReceiveLoan")}
+          confirmDisabled={receivingLoan}
         />
       )}
       {toast && (

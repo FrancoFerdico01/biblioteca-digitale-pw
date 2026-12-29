@@ -126,6 +126,8 @@ export const getUsers = () => request<User[]>("/users");
 
 export const deleteUser = (id: number) => request<void>(`/users/${id}`, { method: "DELETE" });
 
+export const deleteMyAccount = () => request<void>("/users/me", { method: "DELETE" });
+
 // Catalogo dei libri
 export const getBooks = () => request<BookItem[]>("/books");
 
@@ -159,6 +161,12 @@ export const createLoan = (bookId: number) =>
   request<LoanItem>("/loans", { method: "POST", body: JSON.stringify({ book_id: bookId }) });
 
 export const getActiveLoans = () => request<LoanItem[]>("/loans");
+
+// Libri da restituire: annullati dall'utente o scaduti, in attesa della conferma di ricezione dell'admin
+export const getLoansToReturn = () => request<LoanItem[]>("/loans/to-return");
+
+export const confirmLoanReceipt = (id: number) =>
+  request<LoanItem>(`/loans/${id}/receive`, { method: "POST" });
 
 export const getMyLoans = () => request<MyLoanItem[]>("/loans/me");
 

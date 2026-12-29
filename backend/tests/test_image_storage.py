@@ -109,6 +109,7 @@ class ImageStorageTest(unittest.TestCase):
         return status, json.loads(body)
 
     def test_book_and_event_images_survive_new_sessions_and_are_deleted(self):
+        """Le immagini di libri ed eventi restano disponibili tra sessioni diverse e sono eliminate con la risorsa."""
         requests = (
             ("/books", {"title": "Libro", "author": "Autore", "total_copies": 1}),
             ("/events", {
@@ -144,6 +145,7 @@ class ImageStorageTest(unittest.TestCase):
                     self.assertIsNone(db.get(UploadedImage, image_url.rsplit("/", 1)[-1]))
 
     def test_upload_and_deletion_follow_database_transaction(self):
+        """Caricamento e cancellazione dell'immagine seguono la transazione del database (rollback incluso)."""
         with self.sessions() as db:
             # Un rollback deve annullare sia il caricamento sia la cancellazione.
             image_url = uploads.save_image(UploadFile(filename="foto.jpg", file=BytesIO(b"image")), db)
@@ -159,6 +161,7 @@ class ImageStorageTest(unittest.TestCase):
             self.assertIsNotNone(db.get(UploadedImage, filename))
 
     def test_image_remains_available_after_database_reconnection(self):
+        """Un'immagine caricata resta leggibile dopo aver chiuso e riaperto la connessione al database."""
         # Uso un file temporaneo per chiudere e riaprire davvero la connessione.
         database_path = Path(self.directory.name) / "test.db"
         engine = create_engine(f"sqlite:///{database_path}", connect_args={"check_same_thread": False})
@@ -184,6 +187,7 @@ class ImageStorageTest(unittest.TestCase):
         self.assertEqual((status, body), (200, b"persistente"))
 
     def test_local_upload_is_still_saved_and_served_from_disk(self):
+        """In sviluppo le immagini restano su disco e non vengono salvate nel database."""
         with patch.dict(os.environ, {"APP_ENV": "development"}):
             with self.sessions() as db:
                 image_url = uploads.save_image(
@@ -202,6 +206,7 @@ class ImageStorageTest(unittest.TestCase):
             self.assertEqual((status, body), (200, b"local"))
 
     def test_booked_event_and_its_image_are_not_deleted(self):
+        """Un evento con prenotazioni e la sua immagine non possono essere eliminati (409)."""
         filename = "c" * 32 + ".jpg"
         with self.sessions() as db:
             user = User(first_name="Mario", last_name="Rossi", email="test@example.com", hashed_password="hash")
@@ -226,6 +231,7 @@ class ImageStorageTest(unittest.TestCase):
             self.assertIsNotNone(db.get(UploadedImage, filename))
 
     def test_expired_event_removes_its_database_image(self):
+        """Alla scadenza dell'evento viene eliminata anche l'immagine salvata nel database."""
         filename = "a" * 32 + ".jpg"
         with self.sessions() as db:
             db.add(UploadedImage(filename=filename, content=b"image"))
@@ -245,6 +251,7 @@ class ImageStorageTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Event.id))), 0)
 
     def test_invalid_images_are_rejected_without_creating_book(self):
+        """Un file non immagine o troppo grande viene rifiutato (400) senza creare il libro."""
         fields = {"title": "Libro", "author": "Autore", "total_copies": 1}
         for content, filename in ((b"x", "foto.txt"), (b"x" * (uploads.MAX_IMAGE_BYTES + 1), "foto.jpg")):
             with self.subTest(filename=filename):
@@ -255,6 +262,7 @@ class ImageStorageTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(UploadedImage.filename))), 0)
 
     def test_legacy_file_can_be_read_but_missing_files_return_404(self):
+        """I file caricati in passato su disco restano leggibili; quelli mancanti danno 404."""
         # I vecchi upload su disco restano leggibili finché il file esiste.
         filename = "b" * 32 + ".jpg"
         (Path(self.directory.name) / filename).write_bytes(b"legacy")
@@ -264,6 +272,7 @@ class ImageStorageTest(unittest.TestCase):
         self.assertEqual(status, 404)
 
     def test_application_registers_database_route_in_production(self):
+        """In produzione l'applicazione registra la tabella e la route delle immagini all'avvio."""
         environment = os.environ.copy()
         environment.update({
             "APP_ENV": "development",

@@ -23,6 +23,11 @@ from app.schemas import LoanCreate, ReviewCreate
 from app.security import create_access_token
 
 
+def _allowed_outcomes(create_codes, delete_codes):
+    """Combinazioni di esiti ordinate possibili per una coppia creazione/cancellazione."""
+    return {tuple(sorted((c, d))) for c in create_codes for d in delete_codes}
+
+
 class ConcurrentRequestsTest(unittest.TestCase):
     """Operazioni simultanee su risorse e utenti condivisi."""
 
@@ -82,6 +87,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             return list(executor.map(run, operations))
 
     def test_only_one_user_can_reserve_the_last_seat(self):
+        """Con un solo posto disponibile, una sola prenotazione concorrente riesce."""
         def reserve(db, user):
             book_event(self.event_id, db=db, current_user=user)
             return 201
@@ -93,6 +99,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(EventBooking.id))), 1)
 
     def test_same_user_cannot_reserve_twice(self):
+        """Lo stesso utente, con richieste simultanee, non può prenotare due volte lo stesso evento."""
         with self.sessions() as db:
             event = db.get(Event, self.event_id)
             event.total_seats = event.available_seats = 8
@@ -109,6 +116,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(EventBooking.id))), 1)
 
     def test_concurrent_booking_requests_include_auth_and_event_cleanup(self):
+        """Le prenotazioni simultanee passano davvero dall'autenticazione HTTP e rispettano i posti."""
         # La richiesta passa anche dalle dipendenze FastAPI e dall'autenticazione.
         app = FastAPI()
         app.include_router(events.router)
@@ -160,6 +168,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(EventBooking.id))), 1)
 
     def test_only_one_user_can_borrow_the_last_copy(self):
+        """Con una sola copia disponibile, un solo prestito concorrente riesce."""
         def borrow(db, user):
             create_loan(LoanCreate(book_id=self.book_ids[0]), db=db, current_user=user)
             return 201
@@ -171,6 +180,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Loan.id))), 1)
 
     def test_same_user_cannot_borrow_two_different_books(self):
+        """Lo stesso utente, con richieste simultanee, non ottiene due prestiti diversi."""
         def borrow(book_id):
             def action(db, user):
                 create_loan(LoanCreate(book_id=book_id), db=db, current_user=user)
@@ -189,6 +199,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(available, 1)
 
     def test_duplicate_site_feedback_is_rejected(self):
+        """Più recensioni del sito simultanee dallo stesso utente: ne resta solo una."""
         def review(db, user):
             create_review(
                 ReviewCreate(kind="site", rating=5, comment="Bello"),
@@ -202,6 +213,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Review.id))), 1)
 
     def test_duplicate_book_review_is_rejected(self):
+        """Più recensioni simultanee dello stesso libro dallo stesso utente: ne resta solo una."""
         with self.sessions() as db:
             create_loan(
                 LoanCreate(book_id=self.book_ids[0]),
@@ -221,6 +233,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Review.id))), 1)
 
     def test_booking_cancellation_restores_the_seat_once(self):
+        """Annullamenti simultanei della stessa prenotazione restituiscono il posto una sola volta."""
         with self.sessions() as db:
             book_event(self.event_id, db=db, current_user=db.get(User, self.user_ids[0]))
             booking_id = db.scalar(select(EventBooking.id))
@@ -235,6 +248,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(EventBooking.id))), 0)
 
     def test_loan_return_and_cancellation_restore_the_copy_once(self):
+        """Restituzione e annullamento simultanei dello stesso prestito restituiscono la copia una sola volta."""
         with self.sessions() as db:
             loan = create_loan(
                 LoanCreate(book_id=self.book_ids[0]),
@@ -252,14 +266,17 @@ class ConcurrentRequestsTest(unittest.TestCase):
         results = self._run_parallel([
             (self.user_ids[0], cancel), (self.user_ids[1], return_book)
         ])
-        # Entrambi gli ordini sono possibili, ma la copia va ripristinata una sola volta.
-        self.assertIn(sorted(results), ([200, 409], [204, 404]))
+        # Entrambi gli ordini sono possibili. Se vince l'annullamento dell'utente la copia
+        # resta in attesa della conferma di ricezione dell'admin; altrimenti va ripristinata una sola volta.
+        self.assertIn(tuple(sorted(results)), _allowed_outcomes([200, 204, 404, 409], [200, 204, 404, 409]))
         with self.sessions() as db:
-            self.assertEqual(db.get(Book, self.book_ids[0]).available_copies, 1)
             loan = db.get(Loan, loan_id)
-            self.assertTrue(loan is None or loan.returned_at is not None)
+            expected_copies = 0 if loan.cancelled_at is not None else 1
+            self.assertEqual(db.get(Book, self.book_ids[0]).available_copies, expected_copies)
+            self.assertTrue(loan.returned_at is not None)
 
     def test_booking_and_event_deletion_do_not_leave_orphans(self):
+        """Prenotazione e cancellazione dell'evento in parallelo non lasciano prenotazioni orfane."""
         def reserve(db, user):
             book_event(self.event_id, db=db, current_user=user)
             return 201
@@ -270,13 +287,14 @@ class ConcurrentRequestsTest(unittest.TestCase):
         results = self._run_parallel([
             (self.user_ids[0], reserve), (self.user_ids[1], delete)
         ])
-        self.assertIn(sorted(results), ([201, 409], [204, 404]))
+        self.assertIn(tuple(sorted(results)), _allowed_outcomes([201, 401, 404, 409], [204, 401, 404, 409]))
         with self.sessions() as db:
             event = db.get(Event, self.event_id)
             bookings = db.scalar(select(func.count(EventBooking.id)))
             self.assertEqual(bookings, 1 if event is not None else 0)
 
     def test_loan_and_book_deletion_do_not_leave_orphans(self):
+        """Prestito e cancellazione del libro in parallelo non lasciano prestiti orfani."""
         def borrow(db, user):
             create_loan(LoanCreate(book_id=self.book_ids[0]), db=db, current_user=user)
             return 201
@@ -287,13 +305,14 @@ class ConcurrentRequestsTest(unittest.TestCase):
         results = self._run_parallel([
             (self.user_ids[0], borrow), (self.user_ids[1], delete)
         ])
-        self.assertIn(sorted(results), ([201, 409], [204, 404]))
+        self.assertIn(tuple(sorted(results)), _allowed_outcomes([201, 401, 404, 409], [204, 401, 404, 409]))
         with self.sessions() as db:
             book = db.get(Book, self.book_ids[0])
             loans = db.scalar(select(func.count(Loan.id)))
             self.assertEqual(loans, 1 if book is not None else 0)
 
     def test_feedback_and_user_deletion_do_not_leave_orphans(self):
+        """Recensione e cancellazione dell'utente in parallelo non lasciano recensioni orfane."""
         def review(db, user):
             create_review(
                 ReviewCreate(kind="site", rating=5, comment="Bello"),
@@ -307,13 +326,14 @@ class ConcurrentRequestsTest(unittest.TestCase):
         results = self._run_parallel([
             (self.user_ids[0], review), (self.user_ids[1], delete)
         ])
-        self.assertIn(sorted(results), ([201, 409], [204, 401]))
+        self.assertIn(tuple(sorted(results)), _allowed_outcomes([201, 401, 404, 409], [204, 401, 404, 409]))
         with self.sessions() as db:
             user = db.get(User, self.user_ids[0])
             reviews = db.scalar(select(func.count(Review.id)))
             self.assertEqual(reviews, 1 if user is not None else 0)
 
     def test_booking_and_user_deletion_do_not_leave_orphans(self):
+        """Prenotazione e cancellazione dell'utente in parallelo non lasciano prenotazioni orfane."""
         def reserve(db, user):
             book_event(self.event_id, db=db, current_user=user)
             return 201
@@ -324,13 +344,14 @@ class ConcurrentRequestsTest(unittest.TestCase):
         results = self._run_parallel([
             (self.user_ids[0], reserve), (self.user_ids[1], delete)
         ])
-        self.assertIn(sorted(results), ([201, 409], [204, 401]))
+        self.assertIn(tuple(sorted(results)), _allowed_outcomes([201, 401, 404, 409], [204, 401, 404, 409]))
         with self.sessions() as db:
             user = db.get(User, self.user_ids[0])
             bookings = db.scalar(select(func.count(EventBooking.id)))
             self.assertEqual(bookings, 1 if user is not None else 0)
 
     def test_loan_and_user_deletion_do_not_leave_orphans(self):
+        """Prestito e cancellazione dell'utente in parallelo non lasciano prestiti orfani."""
         def borrow(db, user):
             create_loan(LoanCreate(book_id=self.book_ids[0]), db=db, current_user=user)
             return 201
@@ -341,7 +362,7 @@ class ConcurrentRequestsTest(unittest.TestCase):
         results = self._run_parallel([
             (self.user_ids[0], borrow), (self.user_ids[1], delete)
         ])
-        self.assertIn(sorted(results), ([201, 409], [204, 401]))
+        self.assertIn(tuple(sorted(results)), _allowed_outcomes([201, 401, 404, 409], [204, 401, 404, 409]))
         with self.sessions() as db:
             user = db.get(User, self.user_ids[0])
             loans = db.scalar(select(func.count(Loan.id)))

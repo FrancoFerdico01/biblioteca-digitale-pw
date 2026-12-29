@@ -67,6 +67,7 @@ def create_registration_token(data: dict) -> str:
     """Crea il token con i dati dell'utente in attesa di conferma."""
     payload = {
         "purpose": REGISTRATION_PURPOSE,
+        "jti": secrets.token_hex(16),
         "data": data,
         "exp": datetime.now(timezone.utc) + timedelta(hours=REGISTRATION_TOKEN_HOURS),
     }
@@ -74,12 +75,12 @@ def create_registration_token(data: dict) -> str:
 
 
 def decode_registration_token(token: str) -> dict | None:
-    """Restituisce i dati di registrazione se il token è valido."""
+    """Restituisce i dati di registrazione e l'id del token se il token è valido."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         if payload.get("purpose") != REGISTRATION_PURPOSE:
             return None
-        return payload["data"]
+        return {"jti": payload["jti"], "data": payload["data"]}
     except (jwt.PyJWTError, KeyError, TypeError):
         return None
 

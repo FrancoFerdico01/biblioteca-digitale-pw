@@ -34,6 +34,14 @@ class UploadedImage(Base):
     content = Column(LargeBinary, nullable=False)
 
 
+# Token di conferma registrazione già usati: un link vale una sola volta,
+# anche dopo l'eliminazione dell'account creato.
+class UsedRegistrationToken(Base):
+    __tablename__ = "used_registration_tokens"
+
+    jti = Column(String(64), primary_key=True)
+
+
 # Utenti
 class User(Base):
     __tablename__ = "users"
@@ -72,7 +80,12 @@ class Book(Base):
 
 
 class Loan(Base):
-    """Prenotazione e prestito coincidono, il prestito è attivo finché returned_at è vuoto."""
+    """Prenotazione e prestito coincidono, il prestito è attivo finché returned_at è vuoto.
+
+    Se l'utente annulla il prestito, il libro risulta restituito ma in attesa di
+    conferma di ricezione (cancelled_at valorizzato, received_at vuoto): la copia
+    torna disponibile solo quando l'admin conferma la ricezione.
+    """
 
     __tablename__ = "loans"
 
@@ -82,6 +95,8 @@ class Loan(Base):
     start_date = Column(Date, nullable=False)
     due_date = Column(Date, nullable=False)
     returned_at = Column(DateTime, nullable=True)
+    cancelled_at = Column(DateTime, nullable=True)
+    received_at = Column(DateTime, nullable=True)
 
     book = relationship("Book")
     user = relationship("User")

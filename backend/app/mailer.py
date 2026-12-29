@@ -4,10 +4,12 @@ import os
 import smtplib
 import urllib.request
 from email.message import EmailMessage
+from email.utils import formataddr
 
 logger = logging.getLogger(__name__)
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+SENDER_NAME = "Biblioteca Digitale"
 
 
 # Link per conferma email e recupero password
@@ -64,7 +66,7 @@ def _send_email(to: str, subject: str, body: str, link: str) -> None:
 
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = sender
+    message["From"] = formataddr((SENDER_NAME, sender))
     message["To"] = to
     message.set_content(body)
 
@@ -82,7 +84,7 @@ def _send_via_brevo_api(
     api_key: str, sender: str, to: str, subject: str, body: str
 ) -> None:
     payload = {
-        "sender": {"email": sender},
+        "sender": {"name": SENDER_NAME, "email": sender},
         "to": [{"email": to}],
         "subject": subject,
         "textContent": body,

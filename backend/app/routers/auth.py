@@ -14,7 +14,7 @@ from ..mailer import (
     send_verification_email,
     verification_link,
 )
-from ..models import User
+from ..models import UsedRegistrationToken, User
 from ..schemas import (
     EmailVerificationIn,
     ForgotPasswordIn,
@@ -64,16 +64,20 @@ def register(
 
 @router.post("/verify-email")
 def verify_email(data: EmailVerificationIn, db: Session = Depends(get_db)):
-    pending = decode_registration_token(data.token)
-    if pending is None:
+    decoded = decode_registration_token(data.token)
+    if decoded is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Link non valido o scaduto")
+    pending = decoded["data"]
 
-    # Il link può essere aperto più volte, se l'account esiste già la conferma è già avvenuta
-    if db.scalar(select(User).where(User.email == pending["email"])):
-        return {"message": "Email già confermata"}
+    # Il link vale una sola volta: anche se l'account è stato poi eliminato non va riusato
+    if db.get(UsedRegistrationToken, decoded["jti"]) is not None:
+        # Se l'account esiste la conferma è già avvenuta, altrimenti il link è esaurito
+        if db.scalar(select(User).where(User.email == pending["email"])):
+            return {"message": "Email già confermata"}
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Link già utilizzato")
 
-    user = User(**pending, is_verified=True)
-    db.add(user)
+    db.add(UsedRegistrationToken(jti=decoded["jti"]))
+    db.add(User(**pending, is_verified=True))
     try:
         db.commit()
     except IntegrityError as error:

@@ -56,18 +56,21 @@ class CatalogImagesTest(unittest.TestCase):
         self.addCleanup(load_patch.stop)
 
     def test_imports_images_for_new_books(self):
+        """Il seed importa l'immagine dei libri nuovi."""
         catalog_seed.seed_catalog()
         with self.sessions() as db:
             book = db.scalar(select(Book))
             self.assertEqual(book.image_url, BOOKS[0]["image"])
 
     def test_imports_images_for_new_events(self):
+        """Il seed importa l'immagine degli eventi nuovi."""
         catalog_seed.seed_catalog()
         with self.sessions() as db:
             event = db.scalar(select(Event))
             self.assertEqual(event.image_url, EVENTS[0]["image"])
 
     def test_existing_catalog_is_not_overwritten(self):
+        """Un catalogo già presente non viene sovrascritto dal seed."""
         with self.sessions() as db:
             db.add_all([
                 Book(title="Libro", author="Autore", image_url=None),
@@ -90,6 +93,7 @@ class CatalogImagesTest(unittest.TestCase):
             self.assertEqual(event.event_date, date(2029, 1, 1))
 
     def test_restarts_do_not_overwrite_or_recreate_catalog(self):
+        """Riavviare il seed non sovrascrive né ricrea il catalogo, anche se svuotato di proposito."""
         # Dopo il primo seed, anche un catalogo svuotato intenzionalmente va rispettato.
         catalog_seed.seed_catalog()
         with self.sessions() as db:
@@ -111,6 +115,7 @@ class CatalogImagesTest(unittest.TestCase):
             self.assertIsNone(db.scalar(select(Event)))
 
     def test_missing_json_fails_and_can_be_retried(self):
+        """Se il file JSON manca il seed fallisce, e al tentativo successivo riesce."""
         with patch.object(catalog_seed, "load", side_effect=FileNotFoundError("books.json")):
             with self.assertRaises(FileNotFoundError):
                 catalog_seed.seed_catalog()
@@ -119,6 +124,7 @@ class CatalogImagesTest(unittest.TestCase):
             self.assertIsNotNone(db.scalar(select(Book)))
 
     def test_public_image_does_not_delete_an_uploaded_file_with_same_name(self):
+        """Eliminare un'immagine del catalogo non cancella un upload con lo stesso nome."""
         # Un'immagine del catalogo non deve cancellare un upload omonimo.
         with tempfile.TemporaryDirectory() as directory:
             image = Path(directory) / "copertina.jpg"

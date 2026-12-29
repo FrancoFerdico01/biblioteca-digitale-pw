@@ -30,5 +30,15 @@
   "cancelLoanTitle": "Annullare il prestito?",
   "cancelLoanQuestion": "Annullare il prestito di \"{{title}}\" a {{name}}? La copia tornerà disponibile.",
   "confirmCancelLoan": "Annulla prestito",
-  "loanCancelSuccess": "Prestito annullato con successo!"
+  "loanCancelSuccess": "Prestito annullato con successo!",
+  "returnsTitle": "Libri da restituire",
+  "returnsDescription": "Libri annullati dagli utenti o scaduti: la copia tornerà disponibile solo dopo la tua conferma di ricezione.",
+  "noReturns": "Nessun libro da restituire al momento.",
+  "returnReason": "Motivo",
+  "returnCancelled": "Annullato dall'utente",
+  "receiveLoanAction": "Conferma ricezione di {{title}}",
+  "receiveLoanTitle": "Hai ricevuto il libro?",
+  "receiveLoanQuestion": "Confermi di aver ricevuto «{{title}}» da {{name}}? La copia tornerà disponibile.",
+  "confirmReceiveLoan": "Conferma ricezione",
+  "loanReceiveSuccess": "Ricezione confermata, copia di nuovo disponibile!"
 }

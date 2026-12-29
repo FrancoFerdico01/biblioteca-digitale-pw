@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
 
+# EmailStr non limita la lunghezza: 254 è il massimo previsto per un indirizzo email.
 ContactEmail = Annotated[EmailStr, Field(max_length=254)]
 
 
@@ -33,6 +34,7 @@ class UserCreate(BaseModel):
             raise ValueError("Il campo non può essere vuoto")
         return v
 
+    # mode="before": gli spazi vanno rimossi prima del controllo con la regex.
     @field_validator("phone", mode="before")
     @classmethod
     def trim_phone(cls, v):
@@ -63,6 +65,7 @@ class UserCreate(BaseModel):
 
 
 class UserLogin(BaseModel):
+    # Nessun minimo qui: la policy sulla password vale solo in registrazione e reset.
     email: ContactEmail
     password: str = Field(max_length=128)
 
@@ -199,6 +202,8 @@ class LoanOut(BaseModel):
     start_date: date
     due_date: date
     returned_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    received_at: datetime | None = None
 
 
 class LoanAdminOut(LoanOut):
@@ -208,6 +213,7 @@ class LoanAdminOut(LoanOut):
 # Recensioni e feedback
 class ReviewCreate(BaseModel):
     kind: Literal["book", "event", "site"]
+    # None per le recensioni sul sito (kind="site"), che non riguardano un libro o un evento.
     target_id: int | None = None
     rating: int = Field(ge=1, le=5)
     comment: str = Field(min_length=1, max_length=1000)

@@ -23,7 +23,7 @@
   "actions": "Annulla",
   "cancelAction": "Annulla {{title}}",
   "cancelTitle": "Confermi l'annullamento?",
-  "cancelLoanQuestion": "Vuoi annullare il prestito di «{{title}}»? La copia tornerà disponibile.",
+  "cancelLoanQuestion": "Vuoi annullare il prestito di «{{title}}»? Dovrai riportare il libro in biblioteca: il libro resterà in attesa finché l'amministratore non ne confermerà la ricezione.",
   "cancelBookingQuestion": "Vuoi annullare la prenotazione per «{{title}}»? Il posto tornerà disponibile.",
   "confirmCancel": "Conferma annullamento",
   "cancelSuccess": "Annullamento completato.",

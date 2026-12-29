@@ -14,6 +14,8 @@
   "approvedReviewsDescription": "Ci sono {{number}} recensioni pubblicate",
   "pendingReviews": "Recensioni da Approvare",
   "pendingReviewsDescription": "Ci sono {{number}} recensioni in attesa",
+  "loansToReturn": "Libri da restituire",
+  "loansToReturnDescription": "Ci sono {{number}} libri da restituire e confermare",
   "overview": "1. Panoramica Generale",
   "overviewDescription": "Qui puoi vedere una panoramica generale delle tue statistiche principali.",
   "quickActions": "2. Azioni rapide",

@@ -346,10 +346,10 @@ documentazione generata da FastAPI.
 | Prefisso | Operazioni principali | Accesso |
 | --- | --- | --- |
 | `/auth` | Registrazione, login, verifica email, recupero/reset password e profilo `/me`. | Pubblico per registrazione/login/recupero; autenticato per `/me`. |
-| `/users` | Elenco ed eliminazione utenti. | Amministratore. |
+| `/users` | Elenco ed eliminazione utenti (amministratore); eliminazione del proprio account `/users/me` (utente autenticato, bloccata da prestiti non restituiti). | Amministratore per elenco ed eliminazione; autenticato per `/users/me`. |
 | `/books` | Consultazione, creazione ed eliminazione libri. | Lettura pubblica; modifiche amministratore. |
 | `/events` | Consultazione e gestione eventi; prenotazione, elenchi, conteggio e annullamento. | Lettura eventi pubblica; prenotazione e annullamento autenticati; gestione ed elenchi amministrativi riservati. |
-| `/loans` | Creazione, elenchi, restituzione e annullamento prestiti. | Utente autenticato per i propri prestiti; elenco generale e restituzione amministratore. |
+| `/loans` | Creazione, elenchi, restituzione, annullamento prestiti e conferma di ricezione. `GET /loans/to-return` elenca i libri da restituire (annullati dall'utente o scaduti e non ancora ricevuti); `POST /loans/{id}/receive` (amministratore) conferma la ricezione e ripristina la copia. | Utente autenticato per i propri prestiti; elenco generale, libri da restituire, restituzione e conferma ricezione amministratore. |
 | `/reviews` | Recensioni pubbliche e personali, invio, modifica, approvazione ed eliminazione. | Lettura pubblica per `/public`; azioni personali autenticate; approvazione, rifiuto ed elenchi amministrativi riservati. |
 | `/health` | Controllo di risposta del servizio. | Pubblico; non verifica il database. |
 

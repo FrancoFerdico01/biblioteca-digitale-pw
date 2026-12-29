@@ -75,6 +75,7 @@ class CreationValidationTest(unittest.TestCase):
         return status, json.loads(response_body)
 
     def test_event_seat_limits(self):
+        """Il numero di posti dell'evento è accettato solo tra 1 e 100."""
         for seats, expected_status in ((0, 422), (1, 201), (100, 201), (101, 422)):
             with self.subTest(seats=seats):
                 status, response = asyncio.run(self._create("/events", {
@@ -94,6 +95,7 @@ class CreationValidationTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Event.id))), 2)
 
     def test_book_copy_limits(self):
+        """Il numero di copie del libro è accettato solo tra 1 e 30."""
         for copies, expected_status in ((0, 422), (1, 201), (30, 201), (31, 422)):
             with self.subTest(copies=copies):
                 status, response = asyncio.run(self._create("/books", {
@@ -111,6 +113,7 @@ class CreationValidationTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Book.id))), 2)
 
     def test_description_length_limits(self):
+        """La descrizione è accettata fino a 2000 caratteri e rifiutata oltre tale limite."""
         requests = (
             ("/books", {"title": "Libro", "author": "Autore", "total_copies": 1}),
             ("/events", {
@@ -135,6 +138,7 @@ class CreationValidationTest(unittest.TestCase):
                         self.assertEqual(response["detail"][0]["loc"][-1], "description")
 
     def test_description_newlines_count_as_one_character(self):
+        """Ogni a capo (\\r\\n) conta come un solo carattere e viene salvato come \\n."""
         description = "a" * 1000 + "\r\n" + "b" * 999
         requests = (
             ("/books", {"title": "Libro", "author": "Autore", "total_copies": 1}),

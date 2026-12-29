@@ -29,6 +29,7 @@ class LastLoginTest(unittest.TestCase):
             db.commit()
 
     def test_successful_login_sets_last_login(self):
+        """Dopo un accesso riuscito, last_login passa da vuoto a una data."""
         # Sessioni distinte verificano che la modifica sia stata salvata.
         with self.sessions() as db:
             self.assertIsNone(db.query(User).filter_by(email="mario@x.it").one().last_login)

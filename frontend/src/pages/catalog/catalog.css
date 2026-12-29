@@ -54,6 +54,31 @@
   background-color: #fdecea;
 }
 
+.catalog-loan-receive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dce3e8;
+  border-radius: 50%;
+  background: #fff;
+  color: #2e7d32;
+  cursor: pointer;
+}
+
+.catalog-loan-receive:hover,
+.catalog-loan-receive:focus-visible {
+  border-color: #2e7d32;
+  background-color: #eaf6ec;
+}
+
+.catalog-pending-receipt {
+  color: #fb8c00;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .catalog-status {
   display: inline-flex;
   align-items: center;

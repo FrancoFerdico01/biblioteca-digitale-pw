@@ -6,5 +6,15 @@
   "mainNavigation": "Navigazione principale",
   "accountMenu": "Menu account",
   "loginTitle": "Accedi al tuo profilo o crea un account!",
-  "loginDescription": "Entra nel tuo profilo o registrati per accedere a tutti i contenuti e interagire con gli altri membri della community."
+  "loginDescription": "Entra nel tuo profilo o registrati per accedere a tutti i contenuti e interagire con gli altri membri della community.",
+  "deleteAccount": "Elimina account",
+  "deleteAccountTitle": "Eliminare il tuo account?",
+  "deleteAccountDescription": "L'operazione è definitiva: i tuoi dati, le prenotazioni agli eventi, lo storico dei prestiti e le recensioni verranno eliminati.",
+  "deleteAccountConfirm": "Elimina account",
+  "deleteAccountChecking": "Verifica dei prestiti in corso...",
+  "deleteAccountBlockedTitle": "Non puoi eliminare l'account",
+  "deleteAccountBlockedDescription": "Hai ancora dei libri in prestito. Restituisci tutti i libri prima di eliminare il tuo account.",
+  "deleteAccountPendingReceiptDescription": "Il libro che hai annullato non è ancora stato ricevuto dalla biblioteca. Potrai eliminare l'account dopo che l'amministratore avrà confermato la ricezione.",
+  "deleteAccountPendingReceiptOk": "Ho capito",
+  "deleteAccountGoToActivities": "Vai alle mie attività"
 }

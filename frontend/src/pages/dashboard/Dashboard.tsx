@@ -11,12 +11,13 @@ import {
   getBooks,
   getBookingsCount,
   getEvents,
+  getLoansToReturn,
   getPendingReviews,
   getUsers,
 } from "../../services/api";
 import { FaBook, FaBookOpen, FaCalendarAlt } from "react-icons/fa";
 import { PiBookmarksBold } from "react-icons/pi";
-import { MdOutlineTableChart, MdPeople } from "react-icons/md";
+import { MdOutlineTableChart, MdPeople, MdAssignmentReturn } from "react-icons/md";
 import { ImStatsBars } from "react-icons/im";
 import { IoIosFlash } from "react-icons/io";
 import { useCallback, useEffect, useState } from "react";
@@ -40,6 +41,7 @@ const EMPTY_DASHBOARD_DATA: DashboardData = {
   activeLoans: [],
   approvedReviewCount: 0,
   pendingReviewCount: 0,
+  loansToReturnCount: 0,
 };
 
 const Dashboard = () => {
@@ -71,6 +73,7 @@ const Dashboard = () => {
       getBooks(),
       getBookingsCount(),
       getEvents(),
+      getLoansToReturn(),
       getPendingReviews(),
       getUsers(),
     ])
@@ -82,6 +85,7 @@ const Dashboard = () => {
           books,
           bookings,
           events,
+          loansToReturn,
           pendingReviews,
           users,
         ]) => {
@@ -93,6 +97,7 @@ const Dashboard = () => {
             bookCount: books.length,
             bookingCount: bookings.total,
             eventCount: events.length,
+            loansToReturnCount: loansToReturn.length,
             pendingReviewCount: pendingReviews.length,
             userCount: users.length,
           });
@@ -192,6 +197,15 @@ const Dashboard = () => {
         number: data.pendingReviewCount,
       }),
       icon: <MdPendingActions />,
+    },
+    {
+      id: 8,
+      title: t("loansToReturn"),
+      value: data.loansToReturnCount,
+      description: t("loansToReturnDescription", {
+        number: data.loansToReturnCount,
+      }),
+      icon: <MdAssignmentReturn />,
     },
   ];
 

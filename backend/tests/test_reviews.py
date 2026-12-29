@@ -72,6 +72,7 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, status_code)
 
     def test_book_review_requires_a_loan_and_starts_pending(self):
+        """Una recensione di un libro richiede un prestito, parte in stato "pending" ed è vietata agli altri utenti."""
         review = self._create(self.reader_id, "book", self.book_id)
         self.assertEqual(review.status, "pending")
         self.assertEqual(review.target_title, "Libro")
@@ -83,6 +84,7 @@ class ReviewTest(unittest.TestCase):
             )
 
     def test_duplicate_review_is_rejected(self):
+        """Non si può lasciare una seconda recensione dello stesso libro (409)."""
         self._create(self.reader_id, "book", self.book_id)
         with self.sessions() as db:
             self._expect_error(
@@ -92,6 +94,7 @@ class ReviewTest(unittest.TestCase):
             )
 
     def test_event_review_requires_past_event_and_booking(self):
+        """Una recensione di evento richiede un evento passato a cui si è partecipato (403 altrimenti)."""
         self._create(self.reader_id, "event", self.past_id)
         with self.sessions() as db:
             self._expect_error(
@@ -106,6 +109,7 @@ class ReviewTest(unittest.TestCase):
             )
 
     def test_site_review_must_not_have_target(self):
+        """Una recensione del sito non può avere un target_id (400)."""
         with self.sessions() as db:
             self._expect_error(
                 400, create_review,
@@ -114,6 +118,7 @@ class ReviewTest(unittest.TestCase):
             )
 
     def test_editing_sends_review_back_to_pending_and_approval_publishes_site_review(self):
+        """Modificare una recensione approvata la riporta in attesa e l'approvazione la pubblica."""
         review = self._create(self.reader_id, "site", None)
         with self.sessions() as db:
             approve_review(review.id, db=db, _admin=self._user(db, self.admin_id))
@@ -128,6 +133,7 @@ class ReviewTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(Review.status)), "pending")
 
     def test_admin_deletes_approved_review_and_it_leaves_public_list(self):
+        """Eliminando una recensione approvata, questa scompare dall'elenco pubblico."""
         review = self._create(self.reader_id, "site", None)
         with self.sessions() as db:
             approve_review(review.id, db=db, _admin=self._user(db, self.admin_id))
@@ -153,6 +159,7 @@ class ReviewTest(unittest.TestCase):
             self.assertEqual(approved[0].author_name, "Autore non disponibile")
 
     def test_past_event_with_bookings_is_kept_but_hidden_and_unbookable(self):
+        """Un evento passato con prenotazioni resta nel database ma non appare in elenco e non è prenotabile (409)."""
         with self.sessions() as db:
             purge_expired_events(db=db)
         with self.sessions() as db:
@@ -164,6 +171,7 @@ class ReviewTest(unittest.TestCase):
             )
 
     def test_past_event_without_bookings_is_purged(self):
+        """Un evento passato senza prenotazioni viene eliminato dalla pulizia."""
         with self.sessions() as db:
             orphan = Event(
                 title="Vuoto", event_date=date(2020, 1, 1), event_time="10:00",

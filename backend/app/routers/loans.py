@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db, lock_row, serialized_write
@@ -95,7 +95,76 @@ def return_loan(
         book = lock_row(db, Book, loan.book_id)
         if book is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Libro non trovato")
-        loan.returned_at = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc)
+        loan.returned_at = now
+        # Restituito direttamente all'admin: la ricezione è già confermata
+        loan.received_at = now
+        book.available_copies += 1
+        db.commit()
+    db.refresh(loan)
+    return loan
+
+
+def _to_return_condition(today: date):
+    """Libri da restituire: annullati dall'utente oppure scaduti e non ancora ricevuti dall'admin."""
+    return and_(
+        Loan.received_at.is_(None),
+        or_(
+            Loan.cancelled_at.is_not(None),
+            and_(Loan.returned_at.is_(None), Loan.due_date < today),
+        ),
+    )
+
+
+def _is_to_return(loan: Loan, today: date) -> bool:
+    if loan.received_at is not None:
+        return False
+    return loan.cancelled_at is not None or (
+        loan.returned_at is None and loan.due_date < today
+    )
+
+
+# Libri da restituire, in attesa della conferma di ricezione dell'admin
+@router.get("/to-return", response_model=list[LoanAdminOut])
+def list_loans_to_return(
+    db: Session = Depends(get_db),
+    _admin=Depends(get_current_admin),
+):
+    """Prestiti annullati dall'utente o scaduti, di cui l'admin non ha ancora confermato la ricezione."""
+    return db.scalars(
+        select(Loan)
+        .where(_to_return_condition(date.today()))
+        .order_by(Loan.due_date, Loan.id)
+    ).all()
+
+
+@router.post("/{loan_id}/receive", response_model=LoanAdminOut)
+def confirm_loan_receipt(
+    loan_id: int,
+    db: Session = Depends(get_db),
+    _admin=Depends(get_current_admin),
+):
+    """L'admin conferma di aver ricevuto il libro da restituire: la copia torna disponibile."""
+    with serialized_write(db):
+        loan = lock_row(db, Loan, loan_id)
+        if loan is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Prestito non trovato")
+        if loan.received_at is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Ricezione già confermata")
+        today = date.today()
+        if not _is_to_return(loan, today):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Il prestito non è da restituire",
+            )
+        book = lock_row(db, Book, loan.book_id)
+        if book is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Libro non trovato")
+        now = datetime.now(timezone.utc)
+        if loan.returned_at is None:
+            # Prestito scaduto consegnato ora: la restituzione coincide con la conferma
+            loan.returned_at = now
+        loan.received_at = now
         book.available_copies += 1
         db.commit()
     db.refresh(loan)
@@ -108,7 +177,8 @@ def cancel_loan(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """L'utente annulla i propri prestiti, l'admin può annullarli tutti."""
+    """L'utente annulla i propri prestiti: il libro attende la conferma di ricezione dell'admin.
+    L'admin può annullare qualsiasi prestito, che viene eliminato subito."""
     with serialized_write(db):
         loan = lock_row(db, Loan, loan_id)
         if loan is None or (
@@ -123,7 +193,13 @@ def cancel_loan(
         book = lock_row(db, Book, loan.book_id)
         if book is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Libro non trovato")
-        book.available_copies += 1
-        db.delete(loan)
+        if current_user.is_admin and loan.user_id != current_user.id:
+            book.available_copies += 1
+            db.delete(loan)
+        else:
+            now = datetime.now(timezone.utc)
+            loan.returned_at = now
+            loan.cancelled_at = now
         db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+

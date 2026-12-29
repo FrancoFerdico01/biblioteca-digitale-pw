@@ -6,5 +6,15 @@
   "mainNavigation": "Main navigation",
   "accountMenu": "Account menu",
   "loginTitle": "Sign in to your profile or create an account!",
-  "loginDescription": "Sign in to your profile or register to access all content and interact with other community members."
+  "loginDescription": "Sign in to your profile or register to access all content and interact with other community members.",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountDescription": "This action is permanent: your data, event bookings, loan history and reviews will be deleted.",
+  "deleteAccountConfirm": "Delete account",
+  "deleteAccountChecking": "Checking your loans...",
+  "deleteAccountBlockedTitle": "You can't delete your account",
+  "deleteAccountBlockedDescription": "You still have borrowed books. Return all of them before deleting your account.",
+  "deleteAccountPendingReceiptDescription": "The book you cancelled has not been received by the library yet. You can delete your account after the administrator confirms receipt.",
+  "deleteAccountPendingReceiptOk": "Got it",
+  "deleteAccountGoToActivities": "Go to my activities"
 }

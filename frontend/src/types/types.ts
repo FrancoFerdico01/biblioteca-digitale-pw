@@ -48,6 +48,9 @@ type ResetPasswordStatus = "form" | "success" | "invalid";
 type ResetPasswordError = "passwordError" | "mismatch" | "genericError";
 type VerifyEmailStatus = "loading" | "success" | "invalid" | "error";
 
+// Stato del controllo prima dell'eliminazione dell'account
+type DeleteAccountStatus = "checking" | "blocked" | "pendingReceipt" | "ready";
+
 // Dati della dashboard
 type DashboardData = {
   userCount: number;
@@ -56,6 +59,7 @@ type DashboardData = {
   bookCount: number;
   activeBookings: EventBookingItem[];
   activeLoans: LoanItem[];
+  loansToReturnCount: number;
   approvedReviewCount: number;
   pendingReviewCount: number;
 };
@@ -69,6 +73,7 @@ export type {
   CharacterCountOptions,
   CommunityToastState,
   DashboardData,
+  DeleteAccountStatus,
   EventsToastState,
   FilterCategory,
   HomeToastState,
