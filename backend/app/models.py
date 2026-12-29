@@ -1,16 +1,40 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import relationship
+
 from .database import Base
 
 
+# Inizializzazione del catalogo
 class CatalogSeed(Base):
+    """Registra l'avvenuta inizializzazione dei dati di esempio."""
+
     __tablename__ = "catalog_seed"
 
     name = Column(String(50), primary_key=True)
 
 
+# Immagini caricate in produzione
+class UploadedImage(Base):
+    __tablename__ = "uploaded_images"
+
+    filename = Column(String(64), primary_key=True)
+    content = Column(LargeBinary, nullable=False)
+
+
+# Utenti
 class User(Base):
     __tablename__ = "users"
 
@@ -19,15 +43,18 @@ class User(Base):
     last_name = Column(String, nullable=False)
     email = Column(String(255), unique=True, nullable=False)
     phone = Column(String(20), nullable=True)
-    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(
+        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
     hashed_password = Column(String, nullable=False)
     is_admin = Column(Boolean, nullable=False, default=False)
     # Il login è consentito solo dopo la conferma dell'email
     is_verified = Column(Boolean, nullable=False, default=False)
-    # Ultimo login riuscito: None finché l'utente non accede
+    # Ultimo login riuscito, None finché l'utente non accede
     last_login = Column(DateTime, nullable=True)
 
 
+# Libri e prestiti
 class Book(Base):
     __tablename__ = "books"
 
@@ -45,7 +72,7 @@ class Book(Base):
 
 
 class Loan(Base):
-    """Prenotazione e prestito coincidono: il prestito è attivo finché returned_at è vuoto."""
+    """Prenotazione e prestito coincidono, il prestito è attivo finché returned_at è vuoto."""
 
     __tablename__ = "loans"
 
@@ -60,6 +87,7 @@ class Loan(Base):
     user = relationship("User")
 
 
+# Eventi e prenotazioni
 class Event(Base):
     __tablename__ = "events"
 
@@ -81,26 +109,34 @@ class EventBooking(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     event_id = Column(Integer, ForeignKey("events.id"), nullable=False, index=True)
     seats = Column(Integer, nullable=False, default=1)
-    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(
+        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
 
     event = relationship("Event")
     user = relationship("User")
 
+
+# Recensioni e feedback
 class Review(Base):
-    """Recensione o feedback: kind 'book' o 'event' punta a target_id, 'site' non ha target.
-    Resta in attesa di approvazione dell'admin finché status non è 'approved'."""
+    """Recensione di un libro, di un evento o feedback generale sul sito."""
 
     __tablename__ = "reviews"
-    __table_args__ = (UniqueConstraint("user_id", "kind", "target_id", name="uq_review_user_target"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "kind", "target_id", name="uq_review_user_target"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     kind = Column(String(10), nullable=False)
+    # Il feedback sul sito non è associato a un libro o a un evento.
     target_id = Column(Integer, nullable=True)
     rating = Column(Integer, nullable=False)
     comment = Column(Text, nullable=False)
     status = Column(String(10), nullable=False, default="pending")
-    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(
+        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
     updated_at = Column(DateTime, nullable=True)
 
     user = relationship("User")

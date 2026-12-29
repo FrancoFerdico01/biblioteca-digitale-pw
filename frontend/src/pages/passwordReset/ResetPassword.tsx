@@ -72,8 +72,8 @@ const ResetPasswordForm = ({ token }: ResetPasswordFormProps) => {
         {status === "form" && (
           <form className="form-body" onSubmit={handleSubmit} noValidate aria-busy={sending}>
             <p className="password-reset-text">{t("resetText")}</p>
-            <InputCustom type="password" name="password" required label={t("newPassword")} autoComplete="new-password" />
-            <InputCustom type="password" name="confirm" required label={t("confirmPassword")} autoComplete="new-password" />
+            <InputCustom type="password" name="password" required label={t("newPassword")} autoComplete="new-password" maxChars={128} />
+            <InputCustom type="password" name="confirm" required label={t("confirmPassword")} autoComplete="new-password" maxChars={128} />
             {error && <p className="password-reset-error" role="alert">{t(error)}</p>}
             <CustomButton type="submit" disabled={sending}>{t(sending ? "saving" : "save")}</CustomButton>
           </form>

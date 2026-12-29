@@ -464,7 +464,7 @@ const Home = () => {
             />
           )}
         </section>
-        {!reviewsLoaded && <Loader />}
+        {loaded && !reviewsLoaded && <Loader />}
         {reviewsError && (
           <p className="home-empty" role="alert">
             {t("reviewsLoadError", { error: getErrorMessage(reviewsError) })}

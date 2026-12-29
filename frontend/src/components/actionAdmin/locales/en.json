@@ -3,6 +3,8 @@
   "bookSuccess": "Book published successfully!",
   "unexpectedError": "Unexpected error",
   "eventPastDate": "You cannot create an event with a past date",
+  "eventSeatsInvalid": "The number of participants must be between 1 and 100.",
+  "bookCopiesInvalid": "The number of copies must be between 1 and 30.",
   "eventTitle": "Event Title",
   "eventDescription": "Event Description",
   "eventTime": "Event Time",

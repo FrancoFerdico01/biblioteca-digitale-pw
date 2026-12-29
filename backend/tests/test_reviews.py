@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import create_engine, func, select
@@ -20,23 +20,37 @@ from app.schemas import ReviewCreate, ReviewUpdate
 
 
 class ReviewTest(unittest.TestCase):
+    """Requisiti, moderazione e visibilità di recensioni e feedback."""
+
     def setUp(self):
         self.engine = create_engine("sqlite://")
-        Base.metadata.create_all(self.engine)
         self.addCleanup(self.engine.dispose)
+        Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(bind=self.engine)
         with self.sessions() as db:
             reader = User(first_name="Ada", last_name="Lovelace", email="ada@x.it", hashed_password="x")
             stranger = User(first_name="Bob", last_name="Smith", email="bob@x.it", hashed_password="x")
-            admin = User(first_name="Admin", last_name="X", email="admin@x.it", hashed_password="x", is_admin=True)
+            admin = User(
+                first_name="Admin", last_name="X", email="admin@x.it",
+                hashed_password="x", is_admin=True,
+            )
             book = Book(title="Libro", author="Autore", total_copies=2, available_copies=1)
-            past_event = Event(title="Passato", event_date=date(2020, 1, 1), event_time="16:00",
-                               location="Biblioteca", total_seats=10, available_seats=9)
-            future_event = Event(title="Futuro", event_date=date(2030, 1, 1), event_time="16:00",
-                                 location="Biblioteca", total_seats=10, available_seats=10)
+            past_event = Event(
+                title="Passato", event_date=date(2020, 1, 1), event_time="16:00",
+                location="Biblioteca", total_seats=10, available_seats=9,
+            )
+            # La data relativa mantiene l'evento futuro anche negli anni successivi.
+            future_event = Event(
+                title="Futuro", event_date=date.today() + timedelta(days=365),
+                event_time="16:00", location="Biblioteca",
+                total_seats=10, available_seats=10,
+            )
             db.add_all([reader, stranger, admin, book, past_event, future_event])
             db.flush()
-            db.add(Loan(user_id=reader.id, book_id=book.id, start_date=date(2030, 1, 1), due_date=date(2030, 2, 1)))
+            db.add(Loan(
+                user_id=reader.id, book_id=book.id,
+                start_date=date(2030, 1, 1), due_date=date(2030, 2, 1),
+            ))
             db.add(EventBooking(user_id=reader.id, event_id=past_event.id, seats=1))
             db.commit()
             self.reader_id, self.stranger_id, self.admin_id = reader.id, stranger.id, admin.id
@@ -62,27 +76,42 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(review.status, "pending")
         self.assertEqual(review.target_title, "Libro")
         with self.sessions() as db:
-            self._expect_error(403, create_review, ReviewCreate(kind="book", target_id=self.book_id, rating=4, comment="x"),
-                               db=db, current_user=self._user(db, self.stranger_id))
+            self._expect_error(
+                403, create_review,
+                ReviewCreate(kind="book", target_id=self.book_id, rating=4, comment="x"),
+                db=db, current_user=self._user(db, self.stranger_id),
+            )
 
     def test_duplicate_review_is_rejected(self):
         self._create(self.reader_id, "book", self.book_id)
         with self.sessions() as db:
-            self._expect_error(409, create_review, ReviewCreate(kind="book", target_id=self.book_id, rating=3, comment="x"),
-                               db=db, current_user=self._user(db, self.reader_id))
+            self._expect_error(
+                409, create_review,
+                ReviewCreate(kind="book", target_id=self.book_id, rating=3, comment="x"),
+                db=db, current_user=self._user(db, self.reader_id),
+            )
 
     def test_event_review_requires_past_event_and_booking(self):
         self._create(self.reader_id, "event", self.past_id)
         with self.sessions() as db:
-            self._expect_error(403, create_review, ReviewCreate(kind="event", target_id=self.future_id, rating=4, comment="x"),
-                               db=db, current_user=self._user(db, self.reader_id))
-            self._expect_error(403, create_review, ReviewCreate(kind="event", target_id=self.past_id, rating=4, comment="x"),
-                               db=db, current_user=self._user(db, self.stranger_id))
+            self._expect_error(
+                403, create_review,
+                ReviewCreate(kind="event", target_id=self.future_id, rating=4, comment="x"),
+                db=db, current_user=self._user(db, self.reader_id),
+            )
+            self._expect_error(
+                403, create_review,
+                ReviewCreate(kind="event", target_id=self.past_id, rating=4, comment="x"),
+                db=db, current_user=self._user(db, self.stranger_id),
+            )
 
     def test_site_review_must_not_have_target(self):
         with self.sessions() as db:
-            self._expect_error(400, create_review, ReviewCreate(kind="site", target_id=self.book_id, rating=4, comment="x"),
-                               db=db, current_user=self._user(db, self.reader_id))
+            self._expect_error(
+                400, create_review,
+                ReviewCreate(kind="site", target_id=self.book_id, rating=4, comment="x"),
+                db=db, current_user=self._user(db, self.reader_id),
+            )
 
     def test_editing_sends_review_back_to_pending_and_approval_publishes_site_review(self):
         review = self._create(self.reader_id, "site", None)
@@ -90,8 +119,10 @@ class ReviewTest(unittest.TestCase):
             approve_review(review.id, db=db, _admin=self._user(db, self.admin_id))
         with self.sessions() as db:
             self.assertEqual(len(list_public_reviews(db=db)), 1)
-            update_review(review.id, ReviewUpdate(rating=2, comment="Cambiato"), db=db,
-                          current_user=self._user(db, self.reader_id))
+            update_review(
+                review.id, ReviewUpdate(rating=2, comment="Cambiato"),
+                db=db, current_user=self._user(db, self.reader_id),
+            )
         with self.sessions() as db:
             self.assertEqual(list_public_reviews(db=db), [])
             self.assertEqual(db.scalar(select(Review.status)), "pending")
@@ -108,6 +139,7 @@ class ReviewTest(unittest.TestCase):
             self.assertEqual(db.scalar(select(func.count(Review.id))), 0)
 
     def test_approved_review_with_missing_author_remains_visible(self):
+        # Le recensioni conservano un autore sostitutivo se l'utente non è disponibile.
         review = self._create(self.reader_id, "site", None)
         with self.sessions() as db:
             approve_review(review.id, db=db, _admin=self._user(db, self.admin_id))
@@ -126,12 +158,17 @@ class ReviewTest(unittest.TestCase):
         with self.sessions() as db:
             self.assertIsNotNone(db.get(Event, self.past_id))
             self.assertEqual([event.id for event in list_events(db=db)], [self.future_id])
-            self._expect_error(409, book_event, self.past_id, db=db, current_user=self._user(db, self.stranger_id))
+            self._expect_error(
+                409, book_event, self.past_id,
+                db=db, current_user=self._user(db, self.stranger_id),
+            )
 
     def test_past_event_without_bookings_is_purged(self):
         with self.sessions() as db:
-            orphan = Event(title="Vuoto", event_date=date(2020, 1, 1), event_time="10:00",
-                           location="Biblioteca", total_seats=5, available_seats=5)
+            orphan = Event(
+                title="Vuoto", event_date=date(2020, 1, 1), event_time="10:00",
+                location="Biblioteca", total_seats=5, available_seats=5,
+            )
             db.add(orphan)
             db.commit()
             orphan_id = orphan.id

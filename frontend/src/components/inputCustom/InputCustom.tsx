@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { useTranslation } from "react-i18next";
 import type { InputCustomProps } from "../../types/interface";
+import useCharacterCount from "./useCharacterCount";
 import "./inputCustom.css";
 
 const InputCustom = ({
@@ -13,6 +14,7 @@ const InputCustom = ({
   accept,
   autoComplete,
   error,
+  maxChars,
   onChange,
 }: InputCustomProps) => {
   const { t } = useTranslation("common");
@@ -20,8 +22,26 @@ const InputCustom = ({
   const fieldName = name ?? type;
   const uniqueId = useId();
   const inputId = `${fieldName}-${uniqueId}`;
+  const limitMessage = maxChars === undefined ? "" : t("characterLimitError", { max: maxChars });
+  const { inputRef, count, overLimit, handleChange } = useCharacterCount({
+    value,
+    maxChars,
+    onChange,
+    limitMessage,
+  });
+  const fieldError = error || (overLimit ? limitMessage : "");
+
+  const describedBy =
+    [
+      maxChars !== undefined ? `${inputId}-count` : null,
+      fieldError ? `${inputId}-error` : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
   const input = (
     <input
+      ref={inputRef}
       placeholder={label}
       type={type === "password" && passwordVisible ? "text" : type}
       id={inputId}
@@ -30,9 +50,9 @@ const InputCustom = ({
       value={value}
       accept={accept}
       autoComplete={autoComplete}
-      onChange={onChange}
-      aria-invalid={error ? true : undefined}
-      aria-describedby={error ? `${inputId}-error` : undefined}
+      onChange={handleChange}
+      aria-invalid={fieldError ? true : undefined}
+      aria-describedby={describedBy}
       className="input-custom"
     />
   );
@@ -54,11 +74,26 @@ const InputCustom = ({
             aria-controls={inputId}
             title={toggleLabel}
           >
-            {passwordVisible ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+            {passwordVisible ? (
+              <FiEyeOff aria-hidden="true" />
+            ) : (
+              <FiEye aria-hidden="true" />
+            )}
           </button>
         </div>
-      ) : input}
-      {error && <span id={`${inputId}-error`} className="input-custom-error">{error}</span>}
+      ) : (
+        input
+      )}
+      {maxChars !== undefined && (
+        <span id={`${inputId}-count`} className="input-custom-count">
+          {t("characterCount", { current: count, max: maxChars })}
+        </span>
+      )}
+      {fieldError && (
+        <span id={`${inputId}-error`} className="input-custom-error">
+          {fieldError}
+        </span>
+      )}
     </div>
   );
 };

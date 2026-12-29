@@ -55,7 +55,7 @@ const ForgotPassword = () => {
           <>
             <p className="password-reset-text">{t("forgotText")}</p>
             <div className="form-body">
-              <InputCustom type="email" name="email" required label={t("email")} autoComplete="email" />
+              <InputCustom type="email" name="email" required label={t("email")} autoComplete="email" maxChars={254} />
             </div>
             {hasError && <p className="password-reset-error" role="alert">{t("genericError")}</p>}
             <CustomButton type="submit" disabled={sending}>

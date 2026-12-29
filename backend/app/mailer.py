@@ -10,6 +10,7 @@ logger = logging.getLogger(__name__)
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
+# Link per conferma email e recupero password
 def verification_link(token: str) -> str:
     base_url = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
     return f"{base_url}/verify-email?token={token}"
@@ -20,6 +21,7 @@ def password_reset_link(token: str) -> str:
     return f"{base_url}/reset-password?token={token}"
 
 
+# Messaggi per l'account
 def send_verification_email(to: str, first_name: str, link: str) -> None:
     body = (
         f"Ciao {first_name},\n\n"
@@ -40,8 +42,9 @@ def send_password_reset_email(to: str, first_name: str, link: str) -> None:
     _send_email(to, "Reimposta la password della Biblioteca Digitale", body, link)
 
 
+# Invio tramite Brevo o SMTP
 def _send_email(to: str, subject: str, body: str, link: str) -> None:
-    """Invia l'email via Brevo API se BREVO_API_KEY è impostata, altrimenti via SMTP (variabili SMTP_* nel .env)."""
+    """Usa Brevo se configurato, altrimenti il server SMTP."""
     sender = os.environ.get("SMTP_FROM", "no-reply@bibliotecadigitale.it")
 
     api_key = os.environ.get("BREVO_API_KEY", "").strip()
@@ -54,9 +57,9 @@ def _send_email(to: str, subject: str, body: str, link: str) -> None:
     if not host:
         if os.environ.get("APP_ENV", "development").strip().lower() == "development":
             # Sviluppo locale senza SMTP: il link viene mostrato nel log del backend
-            logger.warning("SMTP non configurato. Link di conferma per %s: %s", to, link)
+            logger.warning("Invio email non configurato. Link per %s: %s", to, link)
             return
-        logger.error("SMTP non configurato: email di conferma non inviata a %s", to)
+        logger.error("Invio email non configurato: messaggio non inviato a %s", to)
         return
 
     message = EmailMessage()
@@ -74,7 +77,10 @@ def _send_email(to: str, subject: str, body: str, link: str) -> None:
         smtp.send_message(message)
 
 
-def _send_via_brevo_api(api_key: str, sender: str, to: str, subject: str, body: str) -> None:
+# Invio tramite API Brevo
+def _send_via_brevo_api(
+    api_key: str, sender: str, to: str, subject: str, body: str
+) -> None:
     payload = {
         "sender": {"email": sender},
         "to": [{"email": to}],

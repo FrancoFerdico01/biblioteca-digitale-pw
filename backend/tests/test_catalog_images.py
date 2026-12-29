@@ -11,7 +11,6 @@ from app import catalog_seed, uploads
 from app.database import Base
 from app.models import Book, Event
 
-
 BOOKS = [
     {
         "title": "Libro",
@@ -37,19 +36,24 @@ EVENTS = [
 
 
 class CatalogImagesTest(unittest.TestCase):
+    """Importazione del catalogo e gestione delle immagini associate."""
+
     def setUp(self):
         self.engine = create_engine("sqlite://")
+        self.addCleanup(self.engine.dispose)
         Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(bind=self.engine)
-        self.session_patch = patch.object(catalog_seed, "SessionLocal", self.sessions)
-        self.load_patch = patch.object(
-            catalog_seed, "load", side_effect=lambda name: BOOKS if name == "books.json" else EVENTS
+        # Il seed usa un database isolato e dati in memoria al posto dei file JSON.
+        session_patch = patch.object(catalog_seed, "SessionLocal", self.sessions)
+        load_patch = patch.object(
+            catalog_seed,
+            "load",
+            side_effect=lambda name: BOOKS if name == "books.json" else EVENTS,
         )
-        self.session_patch.start()
-        self.load_patch.start()
-        self.addCleanup(self.session_patch.stop)
-        self.addCleanup(self.load_patch.stop)
-        self.addCleanup(self.engine.dispose)
+        session_patch.start()
+        self.addCleanup(session_patch.stop)
+        load_patch.start()
+        self.addCleanup(load_patch.stop)
 
     def test_imports_images_for_new_books(self):
         catalog_seed.seed_catalog()
@@ -68,8 +72,12 @@ class CatalogImagesTest(unittest.TestCase):
             db.add_all([
                 Book(title="Libro", author="Autore", image_url=None),
                 Event(
-                    title="Evento", event_date=date(2029, 1, 1), event_time="16:00",
-                    location="Biblioteca", total_seats=10, available_seats=10,
+                    title="Evento",
+                    event_date=date(2029, 1, 1),
+                    event_time="16:00",
+                    location="Biblioteca",
+                    total_seats=10,
+                    available_seats=10,
                 ),
             ])
             db.commit()
@@ -82,6 +90,7 @@ class CatalogImagesTest(unittest.TestCase):
             self.assertEqual(event.event_date, date(2029, 1, 1))
 
     def test_restarts_do_not_overwrite_or_recreate_catalog(self):
+        # Dopo il primo seed, anche un catalogo svuotato intenzionalmente va rispettato.
         catalog_seed.seed_catalog()
         with self.sessions() as db:
             event = db.scalar(select(Event))
@@ -110,6 +119,7 @@ class CatalogImagesTest(unittest.TestCase):
             self.assertIsNotNone(db.scalar(select(Book)))
 
     def test_public_image_does_not_delete_an_uploaded_file_with_same_name(self):
+        # Un'immagine del catalogo non deve cancellare un upload omonimo.
         with tempfile.TemporaryDirectory() as directory:
             image = Path(directory) / "copertina.jpg"
             image.write_bytes(b"image")

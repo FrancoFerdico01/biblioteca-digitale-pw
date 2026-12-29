@@ -4,5 +4,6 @@
   "description": "Le opinioni di chi frequenta la biblioteca.",
   "empty": "Non ci sono ancora recensioni.",
   "ratingLabel": "Valutazione: {{count}} su 5 stelle",
-  "siteFeedback": "Feedback sul sito"
+  "siteFeedback": "Feedback sul sito",
+  "scrollReview": "Recensione di {{author}}. Scorri per leggere tutto."
 }

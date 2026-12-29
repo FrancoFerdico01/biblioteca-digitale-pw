@@ -6,7 +6,7 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app import security
+from app import mailer, security
 from app.database import Base
 from app.models import User
 from app.routers.auth import forgot_password, login, reset_password
@@ -19,10 +19,12 @@ NEW_PASSWORD = "nuovaPassword456"
 
 
 class PasswordResetTest(unittest.TestCase):
+    """Richiesta di recupero e utilizzo del token di reset."""
+
     def setUp(self):
         self.engine = create_engine("sqlite://")
-        Base.metadata.create_all(self.engine)
         self.addCleanup(self.engine.dispose)
+        Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(bind=self.engine)
         with self.sessions() as db:
             db.add(User(
@@ -32,7 +34,7 @@ class PasswordResetTest(unittest.TestCase):
             db.commit()
 
     def _request_reset(self, email=EMAIL):
-        """Richiede il reset e restituisce il token contenuto nell'email inviata (None se nessuna email)."""
+        """Restituisce il token inviato via email, se presente."""
         tasks = BackgroundTasks()
         with self.sessions() as db:
             forgot_password(ForgotPasswordIn(email=email), background_tasks=tasks, db=db)
@@ -45,11 +47,27 @@ class PasswordResetTest(unittest.TestCase):
         with self.sessions() as db:
             return reset_password(PasswordResetIn(token=token, password=password), db=db)
 
+    def test_missing_email_configuration_logs_a_generic_message(self):
+        for environment, level in (("development", "WARNING"), ("production", "ERROR")):
+            with self.subTest(environment=environment):
+                with mock.patch.dict(mailer.os.environ, {"APP_ENV": environment}, clear=True):
+                    with self.assertLogs(mailer.logger, level=level) as logs:
+                        mailer.send_password_reset_email(
+                            EMAIL, "Mario", "http://example.test/reset"
+                        )
+                self.assertIn("Invio email non configurato", logs.output[0])
+                self.assertNotIn("conferma", logs.output[0])
+
     def test_unknown_email_gets_same_response_and_no_email(self):
+        # La risposta non deve rivelare se l'indirizzo è registrato.
         tasks = BackgroundTasks()
         with self.sessions() as db:
-            known = forgot_password(ForgotPasswordIn(email=EMAIL), background_tasks=BackgroundTasks(), db=db)
-            unknown = forgot_password(ForgotPasswordIn(email="nessuno@esempio.it"), background_tasks=tasks, db=db)
+            known = forgot_password(
+                ForgotPasswordIn(email=EMAIL), background_tasks=BackgroundTasks(), db=db
+            )
+            unknown = forgot_password(
+                ForgotPasswordIn(email="nessuno@esempio.it"), background_tasks=tasks, db=db
+            )
         self.assertEqual(known, unknown)
         self.assertEqual(tasks.tasks, [])
 
@@ -58,8 +76,10 @@ class PasswordResetTest(unittest.TestCase):
         self.assertEqual(self._reset(token)["message"], "Password aggiornata")
 
         with self.sessions() as db:
-            self.assertIsNotNone(login(UserLogin(email=EMAIL, password=NEW_PASSWORD), db=db).access_token)
+            result = login(UserLogin(email=EMAIL, password=NEW_PASSWORD), db=db)
+            self.assertIsNotNone(result.access_token)
         with self.sessions() as db:
+            # Il token emesso prima del cambio password non è più utilizzabile.
             with self.assertRaises(HTTPException) as ctx:
                 login(UserLogin(email=EMAIL, password=OLD_PASSWORD), db=db)
             self.assertEqual(ctx.exception.status_code, 401)
@@ -79,7 +99,8 @@ class PasswordResetTest(unittest.TestCase):
 
         self._reset(self._request_reset())
         with self.sessions() as db:
-            self.assertIsNotNone(login(UserLogin(email=EMAIL, password=NEW_PASSWORD), db=db).access_token)
+            result = login(UserLogin(email=EMAIL, password=NEW_PASSWORD), db=db)
+            self.assertIsNotNone(result.access_token)
 
     def test_expired_reset_token_is_rejected(self):
         with mock.patch.object(security, "PASSWORD_RESET_MINUTES", -1):

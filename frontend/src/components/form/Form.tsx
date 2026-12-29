@@ -130,10 +130,10 @@ const Form = ({ headerText, buttonText, linkText }: FormProps) => {
         {isLogin && (
           <>
             <div>
-              <InputCustom type="email" required label={t("email")} />
+              <InputCustom type="email" required label={t("email")} maxChars={254} />
             </div>
             <div>
-              <InputCustom type="password" required label={t("password")} />
+              <InputCustom type="password" required label={t("password")} maxChars={128} />
             </div>
           </>
         )}

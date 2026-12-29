@@ -14,6 +14,7 @@ const RegisterFields = ({ errors, onFieldChange }: RegisterFieldsProps) => {
           required
           label={t("firstName")}
           autoComplete="given-name"
+          maxChars={50}
           error={errors.first_name && t(errors.first_name)}
           onChange={() => onFieldChange("first_name")}
         />
@@ -25,6 +26,7 @@ const RegisterFields = ({ errors, onFieldChange }: RegisterFieldsProps) => {
           required
           label={t("lastName")}
           autoComplete="family-name"
+          maxChars={50}
           error={errors.last_name && t(errors.last_name)}
           onChange={() => onFieldChange("last_name")}
         />
@@ -35,6 +37,7 @@ const RegisterFields = ({ errors, onFieldChange }: RegisterFieldsProps) => {
           required
           label={t("email")}
           autoComplete="email"
+          maxChars={254}
           error={errors.email && t(errors.email)}
           onChange={() => onFieldChange("email")}
         />
@@ -46,6 +49,7 @@ const RegisterFields = ({ errors, onFieldChange }: RegisterFieldsProps) => {
           required
           label={t("phone")}
           autoComplete="tel"
+          maxChars={20}
           error={errors.phone && t(errors.phone)}
           onChange={() => onFieldChange("phone")}
         />
@@ -56,6 +60,7 @@ const RegisterFields = ({ errors, onFieldChange }: RegisterFieldsProps) => {
           required
           label={t("password")}
           autoComplete="new-password"
+          maxChars={128}
           error={errors.password && t(errors.password)}
           onChange={() => onFieldChange("password")}
         />

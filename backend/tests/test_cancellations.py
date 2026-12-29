@@ -12,24 +12,36 @@ from app.routers.loans import cancel_loan
 
 
 class CancellationTest(unittest.TestCase):
+    """Annullamento di prestiti e prenotazioni e ripristino delle disponibilità."""
+
     def setUp(self):
         self.engine = create_engine("sqlite://")
-        Base.metadata.create_all(self.engine)
         self.addCleanup(self.engine.dispose)
+        Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(bind=self.engine)
         with self.sessions() as db:
+            # Il proprietario ha un prestito attivo e un posto prenotato.
             owner = User(first_name="A", last_name="B", email="a@x.it", hashed_password="x")
             other = User(first_name="C", last_name="D", email="c@x.it", hashed_password="x")
             book = Book(title="Libro", author="Autore", total_copies=2, available_copies=1)
             event = Event(
-                title="Evento", event_date=date(2030, 1, 1), event_time="16:00",
-                location="Biblioteca", total_seats=10, available_seats=9,
+                title="Evento",
+                event_date=date(2030, 1, 1),
+                event_time="16:00",
+                location="Biblioteca",
+                total_seats=10,
+                available_seats=9,
             )
             db.add_all([owner, other, book, event])
             db.flush()
             self.owner_id, self.other_id = owner.id, other.id
             self.book_id, self.event_id = book.id, event.id
-            db.add(Loan(user_id=owner.id, book_id=book.id, start_date=date(2030, 1, 1), due_date=date(2030, 2, 1)))
+            db.add(Loan(
+                user_id=owner.id,
+                book_id=book.id,
+                start_date=date(2030, 1, 1),
+                due_date=date(2030, 2, 1),
+            ))
             db.add(EventBooking(user_id=owner.id, event_id=event.id, seats=1))
             db.commit()
             self.loan_id = db.scalar(select(Loan.id))
@@ -52,6 +64,7 @@ class CancellationTest(unittest.TestCase):
             self.assertEqual(db.get(Book, self.book_id).available_copies, 1)
 
     def test_cannot_cancel_returned_loan(self):
+        # Una copia già restituita non deve essere conteggiata una seconda volta.
         with self.sessions() as db:
             db.get(Loan, self.loan_id).returned_at = datetime.now(timezone.utc)
             db.commit()
@@ -79,7 +92,10 @@ class CancellationTest(unittest.TestCase):
 
     def test_admin_can_cancel_any_loan_and_booking(self):
         with self.sessions() as db:
-            admin = User(first_name="Admin", last_name="X", email="admin@x.it", hashed_password="x", is_admin=True)
+            admin = User(
+                first_name="Admin", last_name="X", email="admin@x.it",
+                hashed_password="x", is_admin=True,
+            )
             db.add(admin)
             db.commit()
             admin_id = admin.id

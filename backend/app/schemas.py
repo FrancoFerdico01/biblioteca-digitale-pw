@@ -1,16 +1,27 @@
-from datetime import date, datetime
 import re
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
+
+ContactEmail = Annotated[EmailStr, Field(max_length=254)]
 
 
+def normalize_description(value):
+    # I form multipart inviano i ritorni a capo come CRLF.
+    return value.replace("\r\n", "\n").replace("\r", "\n") if isinstance(value, str) else value
+
+
+Description = Annotated[str, BeforeValidator(normalize_description)]
+
+
+# Registrazione e accesso
 class UserCreate(BaseModel):
     """Dati che il client invia per registrarsi."""
 
     first_name: str = Field(min_length=1, max_length=50)
     last_name: str = Field(min_length=1, max_length=50)
-    email: EmailStr
+    email: ContactEmail
     phone: str = Field(min_length=6, max_length=20)
     password: str = Field(min_length=8, max_length=128)
 
@@ -30,8 +41,12 @@ class UserCreate(BaseModel):
     @field_validator("phone")
     @classmethod
     def valid_phone(cls, v: str) -> str:
-        if not re.fullmatch(r"\+?[0-9][0-9 ()-]*", v) or not 6 <= sum(c.isdigit() for c in v) <= 15:
-            raise ValueError("Il numero deve contenere da 6 a 15 cifre, con prefisso + e separatori facoltativi")
+        if not re.fullmatch(r"\+?[0-9][0-9 ()-]*", v) or not 6 <= sum(
+            c.isdigit() for c in v
+        ) <= 15:
+            raise ValueError(
+                "Il numero deve contenere da 6 a 15 cifre, con prefisso + e separatori facoltativi"
+            )
         return v
 
     @field_validator("password")
@@ -48,7 +63,7 @@ class UserCreate(BaseModel):
 
 
 class UserLogin(BaseModel):
-    email: EmailStr
+    email: ContactEmail
     password: str = Field(max_length=128)
 
     @field_validator("email")
@@ -62,12 +77,13 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
+# Verifica email e recupero password
 class EmailVerificationIn(BaseModel):
     token: str = Field(max_length=2048)
 
 
 class ForgotPasswordIn(BaseModel):
-    email: EmailStr
+    email: ContactEmail
 
     @field_validator("email")
     @classmethod
@@ -87,6 +103,7 @@ class PasswordResetIn(BaseModel):
         return v
 
 
+# Dati dell'utente
 class UserOut(BaseModel):
     """Dati restituiti al client: niente password."""
 
@@ -102,6 +119,7 @@ class UserOut(BaseModel):
     last_login: datetime | None = None
 
 
+# Libri
 class BookOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -119,6 +137,7 @@ class BookOut(BaseModel):
     available: bool
 
 
+# Eventi e prenotazioni
 class EventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -131,10 +150,6 @@ class EventOut(BaseModel):
     image_url: str | None = None
     total_seats: int
     available_seats: int
-
-
-class LoanCreate(BaseModel):
-    book_id: int
 
 
 class BookingUserOut(BaseModel):
@@ -163,6 +178,11 @@ class EventBookingOut(BaseModel):
     created_at: datetime
 
 
+# Prestiti
+class LoanCreate(BaseModel):
+    book_id: int
+
+
 class LoanBookOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -185,6 +205,7 @@ class LoanAdminOut(LoanOut):
     user: BookingUserOut
 
 
+# Recensioni e feedback
 class ReviewCreate(BaseModel):
     kind: Literal["book", "event", "site"]
     target_id: int | None = None

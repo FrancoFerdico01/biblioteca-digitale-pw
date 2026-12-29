@@ -32,6 +32,12 @@
   scrollbar-width: none;
 }
 
+.wrapper-cards-list {
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+}
+
 .wrapper-cards-container > * {
   flex: 0 0 min(85%, 320px);
   scroll-snap-align: start;

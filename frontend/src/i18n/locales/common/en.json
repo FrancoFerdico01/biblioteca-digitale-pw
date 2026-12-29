@@ -3,6 +3,8 @@
   "logout": "Log out",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
+  "characterCount": "{{current}} / {{max}} characters",
+  "characterLimitError": "Enter no more than {{max}} characters.",
   "serverUnreachable": "Unable to reach the server",
   "invalidServerResponse": "Invalid response from the server"
 }

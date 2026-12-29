@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, select, text
 
-# Va caricato prima degli import dei moduli che leggono le variabili (es. SECRET_KEY in security.py)
+# Le variabili servono anche ai moduli importati qui sotto.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 from . import models  # noqa: F401  (serve per registrare le tabelle su Base)
@@ -16,26 +16,31 @@ from .models import User
 from .routers import auth, books, events, loans, reviews, users
 from .security import hash_password
 from .catalog_seed import seed_catalog
-from .uploads import UPLOAD_DIR
+from .uploads import UPLOAD_DIR, router as uploads_router, use_database_storage
 
-# Crea le tabelle mancanti nel DB all'avvio
+# Preparazione del database
 Base.metadata.create_all(bind=engine)
 
 
 def add_missing_user_columns():
-    """create_all non aggiunge colonne alle tabelle già esistenti: le aggiungiamo a mano.
-    Gli account già presenti risultano confermati, così nessuno perde l'accesso."""
+    """Aggiunge le colonne mancanti agli archivi creati con versioni precedenti."""
     columns = {column["name"] for column in inspect(engine).get_columns("users")}
     if "is_verified" not in columns:
         with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN NOT NULL DEFAULT TRUE"))
+            # Gli account esistenti restano verificati.
+            connection.execute(
+                text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN NOT NULL DEFAULT TRUE")
+            )
     if "last_login" not in columns:
         with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE users ADD COLUMN last_login TIMESTAMP"))
+            connection.execute(
+                text("ALTER TABLE users ADD COLUMN last_login TIMESTAMP")
+            )
 
 
+# Account amministratore
 def ensure_admin():
-    """Crea o aggiorna l'unico account admin usando ADMIN_EMAIL e ADMIN_PASSWORD dal .env."""
+    """Crea o aggiorna l'account indicato nelle variabili d'ambiente."""
     email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
     password = os.environ.get("ADMIN_PASSWORD", "")
     if not email or not password:
@@ -51,13 +56,13 @@ def ensure_admin():
         db.commit()
 
 
+# Inizializzazione dei dati
 add_missing_user_columns()
 ensure_admin()
 seed_catalog()
 
+# Applicazione e origini autorizzate
 app = FastAPI(title="Biblioteca Digitale API")
-
-# Origini del front-end (Vite) autorizzate a chiamare l'API
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -69,6 +74,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+# Registrazione delle API
 app.include_router(auth.router)
 app.include_router(books.router)
 app.include_router(events.router)
@@ -76,10 +82,15 @@ app.include_router(loans.router)
 app.include_router(reviews.router)
 app.include_router(users.router)
 
-UPLOAD_DIR.mkdir(exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+# Immagini caricate
+if use_database_storage():
+    app.include_router(uploads_router)
+else:
+    UPLOAD_DIR.mkdir(exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 
+# Verifica della disponibilità del servizio
 @app.get("/health")
 def health():
     return {"status": "ok"}

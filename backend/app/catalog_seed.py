@@ -10,14 +10,17 @@ from .database import SessionLocal
 from .models import Book, CatalogSeed, Event
 
 DATA_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "src" / "data"
+SEED_NAME = "initial_catalog"
 
 
+# Lettura e normalizzazione dei dati iniziali
 def fix_text(value: str) -> str:
-    """Sostituisce il carattere rovinato (�) nel JSON con un trattino."""
+    """Sostituisce � e ° con un trattino nei testi importati."""
     return value.replace("\ufffd", "-").replace("°", "-")
 
 
 def load(name: str) -> list[dict]:
+    """Legge uno dei file JSON del catalogo."""
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
 
@@ -26,20 +29,25 @@ def to_24h(value: str) -> str:
     return datetime.strptime(value.strip(), "%I:%M %p").strftime("%H:%M")
 
 
+# Inizializzazione del catalogo
 def seed_catalog() -> str:
+    """Importa i dati solo se il catalogo è vuoto e non è già stato inizializzato."""
     with SessionLocal() as db:
-        if db.get(CatalogSeed, "initial_catalog") is not None:
+        if db.get(CatalogSeed, SEED_NAME) is not None:
             return "Catalogo già inizializzato: nessuna importazione."
 
-        already = db.scalar(select(func.count(Book.id))) or db.scalar(select(func.count(Event.id)))
-        if already:
-            db.add(CatalogSeed(name="initial_catalog"))
+        has_catalog = db.scalar(select(func.count(Book.id))) or db.scalar(
+            select(func.count(Event.id))
+        )
+        if has_catalog:
+            db.add(CatalogSeed(name=SEED_NAME))
             db.commit()
             return "Catalogo esistente: nessuna importazione."
 
         books = load("books.json")
         events = load("events.json")
 
+        # Libri e copie disponibili
         for item in books:
             copies = int(item["available_books"])
             db.add(
@@ -54,6 +62,7 @@ def seed_catalog() -> str:
                 )
             )
 
+        # Eventi e posti disponibili
         for item in events:
             seats = int(item["available_places"])
             db.add(
@@ -69,6 +78,6 @@ def seed_catalog() -> str:
                 )
             )
 
-        db.add(CatalogSeed(name="initial_catalog"))
+        db.add(CatalogSeed(name=SEED_NAME))
         db.commit()
     return f"Importati {len(books)} libri e {len(events)} eventi."

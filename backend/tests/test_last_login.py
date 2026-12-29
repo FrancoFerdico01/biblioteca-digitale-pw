@@ -11,17 +11,25 @@ from app.security import hash_password
 
 
 class LastLoginTest(unittest.TestCase):
+    """L'accesso riuscito aggiorna la data dell'ultimo login."""
+
     def setUp(self):
         self.engine = create_engine("sqlite://")
-        Base.metadata.create_all(self.engine)
         self.addCleanup(self.engine.dispose)
+        Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(bind=self.engine)
         with self.sessions() as db:
-            db.add(User(first_name="Mario", last_name="Rossi", email="mario@x.it",
-                        hashed_password=hash_password("segreta"), is_verified=True))
+            db.add(User(
+                first_name="Mario",
+                last_name="Rossi",
+                email="mario@x.it",
+                hashed_password=hash_password("segreta"),
+                is_verified=True,
+            ))
             db.commit()
 
     def test_successful_login_sets_last_login(self):
+        # Sessioni distinte verificano che la modifica sia stata salvata.
         with self.sessions() as db:
             self.assertIsNone(db.query(User).filter_by(email="mario@x.it").one().last_login)
         with self.sessions() as db:

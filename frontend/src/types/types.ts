@@ -1,8 +1,16 @@
 import type { ApiError } from "../services/api";
-import type { EventBookingItem, LoanItem, ReviewItemOut } from "./interface";
+import type { EventBookingItem, InputCustomProps, LoanItem, ReviewItemOut } from "./interface";
 
 // Filtri di ricerca
 type FilterCategory = "all" | "events" | "books";
+
+// Contatore dei caratteri nei form
+type CharacterCountOptions = Pick<
+  InputCustomProps,
+  "value" | "maxChars" | "onChange"
+> & {
+  limitMessage: string;
+};
 
 // Tipi e stato delle recensioni
 type ReviewKind = "book" | "event" | "site";
@@ -58,6 +66,7 @@ export type {
   ActivityReviewTarget,
   ActivityToastState,
   AdminReviewsToastState,
+  CharacterCountOptions,
   CommunityToastState,
   DashboardData,
   EventsToastState,

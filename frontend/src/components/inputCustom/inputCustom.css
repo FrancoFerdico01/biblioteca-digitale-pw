@@ -10,6 +10,12 @@
   border-radius: 4px;
 }
 
+.input-custom-count {
+  color: #526168;
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
 .form .input-custom,
 .modal-inputs .input-custom {
   width: 100%;

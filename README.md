@@ -41,6 +41,7 @@ alle API degli eventi, anche se erano stati importati dai JSON.
 
 Le immagini di esempio si trovano in `frontend/public/images/books/` e
 `frontend/public/images/events/` e vengono servite dal frontend.
+In locale le immagini caricate dai form restano nella cartella `backend/uploads/`.
 
 ### 2. Frontend
 
@@ -105,6 +106,15 @@ inizializzazione di un database vuoto, l'avvio segnala un errore.
 Un database esistente senza indicatore di inizializzazione e senza libri né eventi
 viene considerato vuoto e inizializzato.
 
+Con `APP_ENV=production` le nuove immagini caricate sono salvate nella tabella
+`uploaded_images` del database PostgreSQL e servite dall'API tramite `/uploads/`.
+La tabella viene creata all'avvio: l'utente del database deve poterla creare.
+Prima del deploy esegui un backup del database. Le immagini precedentemente
+salvate sul disco temporaneo di Render non vengono importate automaticamente:
+se i file sono ancora presenti restano visibili finché quel disco è disponibile;
+quelli già persi devono essere ricaricati. Le immagini iniziali del catalogo
+continuano a essere servite dal frontend.
+
 Per verificare che il backend risponda, apri
 [`/health`](https://biblioteca-digitale-pw.onrender.com/health). La risposta
 `{"status":"ok"}` conferma che il servizio risponde, ma non verifica il database.
@@ -124,6 +134,5 @@ aggiornato anche l'elenco delle origini CORS nel backend.
 ### Limiti del prototipo
 
 Il servizio gratuito Render si sospende dopo un periodo di inattività: la prima
-richiesta successiva può essere lenta. Le immagini caricate dagli utenti vengono
-salvate sul disco temporaneo di Render, non su Neon, e possono andare perse
-al riavvio o al deploy. Per conservarle serve uno storage persistente.
+richiesta successiva può essere lenta. Le immagini su Neon occupano spazio nel
+database, condiviso con gli altri dati; il limite per ogni upload è di 5 MB.

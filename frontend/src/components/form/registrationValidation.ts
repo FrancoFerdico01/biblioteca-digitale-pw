@@ -5,7 +5,7 @@ export function validateRegistration(data: RegisterData, emailIsValid: boolean):
   const errors: RegistrationErrors = {};
   if (!data.first_name || Array.from(data.first_name).length > 50) errors.first_name = "nameError";
   if (!data.last_name || Array.from(data.last_name).length > 50) errors.last_name = "nameError";
-  if (!emailIsValid || !/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(data.email)) {
+  if (!emailIsValid || Array.from(data.email).length > 254 || !/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(data.email)) {
     errors.email = "emailError";
   }
   const digits = data.phone.replace(/[^0-9]/g, "").length;

@@ -7,11 +7,13 @@ const Wrapper = <T,>({
   subtitle,
   title,
   description,
+  asList = false,
   items,
   renderItem,
 }: WrapperProps<T>) => {
   const { t } = useTranslation("wrapper");
-  const cardsRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef<HTMLElement>(null);
+  const CardsContainer = asList ? "ul" : "div";
   const [canScroll, setCanScroll] = useState({ left: false, right: false });
 
   const updateScrollState = () => {
@@ -48,13 +50,15 @@ const Wrapper = <T,>({
       {title && <h1 className="wrapper-title">{title}</h1>}
       {description && <p className="wrapper-description">{description}</p>}
       <div className="wrapper-cards-wrapper">
-        <div
-          className={`wrapper-cards-container${canScroll.left ? " has-fade-left" : ""}${canScroll.right ? " has-fade-right" : ""}`}
-          ref={cardsRef}
+        <CardsContainer
+          className={`wrapper-cards-container${asList ? " wrapper-cards-list" : ""}${canScroll.left ? " has-fade-left" : ""}${canScroll.right ? " has-fade-right" : ""}`}
+          ref={(element: HTMLDivElement | HTMLUListElement | null) => {
+            cardsRef.current = element;
+          }}
           onScroll={updateScrollState}
         >
           {items.map((item) => renderItem(item))}
-        </div>
+        </CardsContainer>
         {(canScroll.left || canScroll.right) && (
           <div className="wrapper-arrows">
             <button

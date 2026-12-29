@@ -238,6 +238,7 @@ interface WrapperProps<T> {
   subtitle?: string;
   title?: string;
   description?: string;
+  asList?: boolean;
   items: T[];
   renderItem: (item: T) => React.ReactNode;
 }
@@ -299,6 +300,7 @@ interface InputCustomProps {
   accept?: string;
   autoComplete?: string;
   error?: string;
+  maxChars?: number;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 

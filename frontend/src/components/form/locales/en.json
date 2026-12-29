@@ -7,10 +7,10 @@
   "lastName": "Last name",
   "phone": "Phone number",
   "nameError": "Enter between 1 and 50 characters.",
-  "emailError": "Enter a valid email address, for example name@example.com.",
+  "emailError": "Enter a valid email address of at most 254 characters, for example name@example.com.",
   "phoneError": "Enter 6 to 15 digits; an initial +, spaces, hyphens and parentheses are allowed (maximum 20 characters).",
   "passwordError": "The password must contain 8 to 128 characters and cannot consist only of spaces.",
   "emailTaken": "This email address is already registered.",
   "unexpectedError": "Unexpected error",
-  "verificationSent": "We have sent an email to {{email}}. Open the link in the message to confirm your registration."
+  "verificationSent": "Request received. Check {{email}} and open the confirmation link. If the email does not arrive, check your spam folder and reload the page to try again."
 }

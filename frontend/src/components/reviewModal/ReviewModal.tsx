@@ -19,6 +19,7 @@ const ReviewModal = ({
   onSubmit,
 }: ReviewModalProps) => {
   const { t } = useTranslation("activities");
+  const { t: tCommon } = useTranslation("common");
   const subjectId = useId();
   const { dialogId, dialogRef } = useModalAccessibility(() => {
     if (!submitting) onClose();
@@ -39,6 +40,11 @@ const ReviewModal = ({
     }
     if (comment.trim() === "") {
       setError(t("reviewCommentRequired"));
+      setErrorField("comment");
+      return;
+    }
+    if (Array.from(comment).length > MAX_COMMENT_LENGTH) {
+      setError(tCommon("characterLimitError", { max: MAX_COMMENT_LENGTH }));
       setErrorField("comment");
       return;
     }
@@ -102,18 +108,21 @@ const ReviewModal = ({
           <textarea
             className="review-modal-textarea"
             value={comment}
-            maxLength={MAX_COMMENT_LENGTH}
             rows={4}
             aria-invalid={errorField === "comment" ? true : undefined}
-            aria-describedby={
-              errorField === "comment" ? `${dialogId}-error` : undefined
-            }
+            aria-describedby={`${dialogId}-count${errorField === "comment" ? ` ${dialogId}-error` : ""}`}
             onChange={(e) => {
               setComment(e.target.value);
               setError("");
               setErrorField(null);
             }}
           />
+          <span id={`${dialogId}-count`} className="review-modal-count">
+            {tCommon("characterCount", {
+              current: Array.from(comment).length,
+              max: MAX_COMMENT_LENGTH,
+            })}
+          </span>
         </label>
         {error && (
           <p

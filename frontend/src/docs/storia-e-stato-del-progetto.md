@@ -215,6 +215,8 @@ La registrazione richiede nome, cognome, email, telefono e password. Le regole
 di validazione sono presenti sia nel frontend sia negli schemi backend.
 La password deve avere da 8 a 128 caratteri e non può essere composta solo da
 spazi; il telefono ha vincoli di lunghezza e formato descritti nel README.
+L'email può contenere al massimo 254 caratteri. I campi di testo con un
+limite mostrano un contatore e segnalano il superamento senza tagliare il testo.
 
 Il backend riceve la richiesta di registrazione e invia un link di conferma.
 L'account viene creato alla conferma dell'email; il login aggiorna
@@ -247,6 +249,7 @@ necessarie: i valori reali e le credenziali non vanno inseriti nel repository.
 ### Libri e prestiti
 
 - Il catalogo pubblico mostra il numero di copie disponibili.
+- Le descrizioni dei libri possono contenere fino a 2.000 caratteri.
 - Un prestito parte alla creazione, dura 31 giorni e riduce le copie
   disponibili. Il backend consente un solo prestito attivo per utente.
 - L'annullamento di un prestito in corso ripristina la copia. L'utente può
@@ -260,6 +263,7 @@ necessarie: i valori reali e le credenziali non vanno inseriti nel repository.
 
 - Sono mostrati gli eventi da oggi in avanti; non si possono creare eventi
   con data passata.
+- Le descrizioni degli eventi possono contenere fino a 2.000 caratteri.
 - La prenotazione assegna un posto per utente ed evento, se disponibile.
 - L'annullamento ripristina i posti e non è consentito per eventi già svolti.
 - Un evento con prenotazioni collegate non può essere eliminato.
@@ -270,6 +274,7 @@ necessarie: i valori reali e le credenziali non vanno inseriti nel repository.
 ### Recensioni
 
 Sono previsti recensioni di libri, recensioni di eventi e feedback sul sito.
+Il commento può contenere fino a 1.000 caratteri e mostra un contatore.
 Una recensione nuova o modificata torna in attesa; solo quelle approvate sono
 pubbliche. Il backend richiede un prestito collegato per recensire un libro e,
 per un evento, una prenotazione e una data già trascorsa. Per il feedback sul
@@ -278,6 +283,21 @@ sito non è previsto un elemento associato.
 Nell'area amministrativa si possono approvare o rifiutare quelle in attesa e
 eliminare quelle pubblicate. L'interfaccia distingue queste azioni con le
 etichette appropriate.
+
+### Richieste simultanee
+
+Il backend coordina le richieste concorrenti che creano prenotazioni,
+prestiti e recensioni, oltre alle relative restituzioni, cancellazioni ed
+eliminazioni collegate. Controlli e modifiche rimangono nella stessa
+transazione: un secondo tentativo incompatibile riceve una risposta di
+conflitto senza consumare un altro posto o un'altra copia.
+
+Su SQLite le operazioni protette acquisiscono il blocco di scrittura prima
+dei controlli; su PostgreSQL il codice blocca le righe interessate fino al
+commit. I test concorrenti usano SQLite temporaneo; il comportamento su
+PostgreSQL va verificato anche in un ambiente di prova dedicato. La modifica
+protegge le operazioni effettuate tramite queste API, ma non elimina eventuali
+duplicati già presenti nel database.
 
 ### Correzione del problema segnalato come CORS
 
@@ -311,9 +331,11 @@ già popolato viene conservato. Per le modifiche future allo schema non basta
 `create_all`: occorre prevedere migrazioni appropriate.
 
 Le immagini iniziali sono servite dal frontend. Le immagini caricate dai form
-sono salvate in `backend/uploads/`, servite tramite `/uploads/` e limitate a
+sono salvate in `backend/uploads/` in sviluppo e nella tabella PostgreSQL
+`uploaded_images` in produzione. Sono servite tramite `/uploads/` e limitate a
 5 MB e alle estensioni previste dal codice. Il frontend completa gli URL
-`/uploads/` con l'indirizzo dell'API.
+`/uploads/` con l'indirizzo dell'API. I vecchi file sul disco temporaneo
+restano visibili solo finché esistono; quelli persi vanno ricaricati.
 
 ### Gruppi di endpoint
 
@@ -400,7 +422,7 @@ servizi siano attualmente attivi o configurati in un particolare account.
 
 Neon ospita il database PostgreSQL previsto per la versione online. Qui il
 backend conserva, tra gli altri dati, account, libri, prestiti, eventi,
-prenotazioni e recensioni. Le immagini caricate **non** sono salvate su Neon.
+prenotazioni, recensioni e le nuove immagini caricate in produzione.
 
 Per collegare un database Neon al backend:
 
@@ -488,10 +510,10 @@ La chiave firma i token: cambiarla rende non più verificabili quelli firmati
 con la chiave precedente. I valori riservati vanno nelle impostazioni
 dell'ambiente Render, non nei file pubblicati.
 
-I log aiutano a individuare problemi di avvio, database o invio email. Le
-immagini caricate sono scritte sul filesystem del backend e, nella
-configurazione gratuita descritta dal README, possono andare perse: Neon
-non le rende persistenti.
+I log aiutano a individuare problemi di avvio, database o invio email. In
+produzione le nuove immagini vengono salvate nel database Neon; prima del
+deploy è opportuno eseguire un backup. La tabella viene creata all'avvio se
+l'utente del database ha i permessi necessari.
 
 ### Vercel: pubblicazione del frontend
 
@@ -510,9 +532,8 @@ aprire direttamente le rotte React anche dopo un refresh.
 ### Limiti da ricordare
 
 - I database locale e remoto sono indipendenti e non si sincronizzano.
-- Lo storage delle immagini su disco nel servizio Render descritto nel README
-  non è persistente: i file caricati possono andare persi dopo riavvii o
-  deploy. Per un uso stabile serve uno storage persistente.
+- Le immagini salvate su Neon occupano spazio nel database. I vecchi file
+  lasciati sul disco temporaneo di Render non sono persistenti.
 - Il piano gratuito del backend può sospendere il servizio dopo inattività;
   la prima risposta successiva può essere lenta.
 - La lista CORS contiene origini esplicite: va aggiornata se cambia

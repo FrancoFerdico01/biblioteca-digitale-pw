@@ -43,6 +43,7 @@ const AdminLoginForm = () => {
       <div className="modal-inputs">
         <InputCustom
           type="email"
+          maxChars={254}
           label={t("email")}
           value={values.email}
           onChange={(event) =>
@@ -54,6 +55,7 @@ const AdminLoginForm = () => {
         />
         <InputCustom
           type="password"
+          maxChars={128}
           label={t("password")}
           value={values.password}
           onChange={(event) =>

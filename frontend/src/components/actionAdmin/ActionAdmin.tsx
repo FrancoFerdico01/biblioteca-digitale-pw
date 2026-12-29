@@ -28,7 +28,11 @@ const ActionAdmin = ({
   const [toast, setToast] = useState<
     | { id: number; type: "success"; key: "eventSuccess" | "bookSuccess" }
     | { id: number; type: "error"; error: ApiError }
-    | { id: number; type: "error"; key: "unexpectedError" | "eventPastDate" }
+    | {
+        id: number;
+        type: "error";
+        key: "unexpectedError" | "eventPastDate" | "eventSeatsInvalid" | "bookCopiesInvalid";
+      }
     | null
   >(null);
   const [sending, setSending] = useState(false);
@@ -46,6 +50,20 @@ const ActionAdmin = ({
     if (isEvent && String(source.get("evento_data") ?? "") < todayISO()) {
       setToast({ id: Date.now(), type: "error", key: "eventPastDate" });
       return;
+    }
+
+    if (isEvent) {
+      const seats = Number(source.get("evento_partecipanti"));
+      if (!Number.isInteger(seats) || seats < 1 || seats > 100) {
+        setToast({ id: Date.now(), type: "error", key: "eventSeatsInvalid" });
+        return;
+      }
+    } else {
+      const copies = Number(source.get("libro_copie"));
+      if (!Number.isInteger(copies) || copies < 1 || copies > 30) {
+        setToast({ id: Date.now(), type: "error", key: "bookCopiesInvalid" });
+        return;
+      }
     }
 
     // Il payload usa i name attesi dal backend, diversi da quelli del form
